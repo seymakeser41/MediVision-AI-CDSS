@@ -102,6 +102,9 @@ Sunucu başladığında tarayıcınızdan `http://localhost:8000` adresine gider
 │   ├── index.html              # Arayüz iskeleti, giriş/kayıt modalı, CDSS paneli
 │   ├── style.css               # Medikal cam tasarımı, koyu/açık tema ve stiller
 │   └── app.js                  # Frontend state yönetimi, kimlik doğrulama ve API çağrıları
+├── test_data/                  # Proje içi yerleşik gerçek klinik test verileri
+│   ├── images/                 # Gerçek toraks PA grafi röntgenleri (.jpg)
+│   └── reports/                # Gerçek uzman doktor raporları (Ground Truth .json)
 ├── dataset_records/            # 23.533 görüntülük Train/Val/Test ayrım dosyaları
 └── medivision_users.db         # Otomatik oluşturulan güvenli kullanıcı veritabanı (SQLite)
 ```
@@ -112,3 +115,4 @@ Sunucu başladığında tarayıcınızdan `http://localhost:8000` adresine gider
 * **Geliştirici:** Şeyma Keser
 * **Proje:** Bilgisayar Mühendisliği Lisans Bitirme Tezi
 * **Telif:** Açık kaynak akademik araştırma projesidir.
+

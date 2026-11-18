@@ -38,8 +38,39 @@ VLM_V1_WEIGHTS_PATH = os.path.join(BASE_DIR, "vlm_rapor_model_epoch_20.pth")
 SOZLUK_PATH = os.path.join(BASE_DIR, "medikal_sozluk.json")
 DATASET_RECORDS_DIR = os.path.join(BASE_DIR, "dataset_records")
 
-TEST_IMAGES_DIR = r"C:\Users\Seyma\Desktop\UNET_DATASET\images\test"
-TEST_REPORTS_DIR = r"C:\Users\Seyma\Desktop\doktor_raporlari\test"
+# Test Veri Seti Dizinleri (Önce proje içi yerleşik test_data, sonra yerel masaüstü)
+BUNDLED_TEST_IMAGES_DIR = os.path.join(BASE_DIR, "test_data", "images")
+BUNDLED_TEST_REPORTS_DIR = os.path.join(BASE_DIR, "test_data", "reports")
+EXTERNAL_TEST_IMAGES_DIR = r"C:\Users\Seyma\Desktop\UNET_DATASET\images\test"
+EXTERNAL_TEST_REPORTS_DIR = r"C:\Users\Seyma\Desktop\doktor_raporlari\test"
+
+# Öncelikli aktif test klasörü
+TEST_IMAGES_DIR = BUNDLED_TEST_IMAGES_DIR if os.path.exists(BUNDLED_TEST_IMAGES_DIR) and len(os.listdir(BUNDLED_TEST_IMAGES_DIR)) > 0 else EXTERNAL_TEST_IMAGES_DIR
+TEST_REPORTS_DIR = BUNDLED_TEST_REPORTS_DIR if os.path.exists(BUNDLED_TEST_REPORTS_DIR) and len(os.listdir(BUNDLED_TEST_REPORTS_DIR)) > 0 else EXTERNAL_TEST_REPORTS_DIR
+
+def find_test_image_path(sample_id: str) -> Optional[str]:
+    """Test görüntüsünü önce proje içi test_data'dan, yoksa harici masaüstünden arar."""
+    # 1. Proje içindeki yerleşik test verisi
+    p1 = os.path.join(BUNDLED_TEST_IMAGES_DIR, f"{sample_id}.jpg")
+    if os.path.exists(p1):
+        return p1
+    # 2. Harici masaüstü yolu
+    if os.path.exists(EXTERNAL_TEST_IMAGES_DIR):
+        p2 = os.path.join(EXTERNAL_TEST_IMAGES_DIR, f"{sample_id}.jpg")
+        if os.path.exists(p2):
+            return p2
+    return None
+
+def find_test_report_path(sample_id: str) -> Optional[str]:
+    """Gerçek doktor raporunu (Ground Truth) önce proje içi test_data'dan, yoksa masaüstünden arar."""
+    p1 = os.path.join(BUNDLED_TEST_REPORTS_DIR, f"{sample_id}.json")
+    if os.path.exists(p1):
+        return p1
+    if os.path.exists(EXTERNAL_TEST_REPORTS_DIR):
+        p2 = os.path.join(EXTERNAL_TEST_REPORTS_DIR, f"{sample_id}.json")
+        if os.path.exists(p2):
+            return p2
+    return None
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"[*] Sistem Çalışma Birimi: {device} (CUDA Kullanılabilir: {torch.cuda.is_available()})")
@@ -891,57 +922,75 @@ async def add_experiment_entry(payload: Dict[str, Any]):
 @app.get("/api/samples")
 async def get_sample_cases():
     """
-    Test setinden önceden seçilmiş zengin ve çeşitli test vakalarını ve ilk 30 vakayı listeler.
+    Test setinden önceden doğrulanmış ve etiketlenmiş klinik vakaları ve mevcut test verilerini listeler.
     """
     featured_samples = [
         {
             "id": "001c3589-7aed3964-f06ba8d5-03882592-d77f222c",
-            "title": "Vaka 1: Normal Akciğer (Negatif)",
-            "finding": "Akut Kardiyopulmoner Patoloji Saptanmadı",
+            "title": "Vaka 1: Normal Akciğer (Negatif Kontrol)",
+            "finding": "Akut Kardiyopulmoner Patoloji Saptanmadı, Akciğer Alanları Açık",
             "category": "Normal / Rutin",
             "badge_color": "#10b981"
         },
         {
             "id": "00258b8f-48b301d2-0cdf26b5-240d3e63-5a92e789",
             "title": "Vaka 2: Geniş Pnömotoraks",
-            "finding": "Sağ Akciğerde Geniş Pnömotoraks Saptandı",
+            "finding": "Sağ Akciğerde Hava Sızıntısı ve Belirgin Akciğer Kollapsı",
             "category": "Kritik / Pnömotoraks",
             "badge_color": "#ef4444"
         },
         {
             "id": "0063ecf4-dc149727-3da5c5fe-e949e244-373efa3c",
-            "title": "Vaka 3: Göğüs Tüpü / Kateter",
-            "finding": "Sol Göğüs Tüpü Yerleşimi ve Takibi",
+            "title": "Vaka 3: Göğüs Tüpü / Girişimsel Takip",
+            "finding": "Sol Göğüs Tüpü Yerleşimi ve Postoperatif Takip Bulguları",
             "category": "Girişimsel / Tüp Takibi",
             "badge_color": "#3b82f6"
         },
         {
-            "id": "0112406d-29e1eb61-0d3505c6-946467fc-e8a32bb1",
-            "title": "Vaka 4: Pnömoni / Konsolidasyon",
-            "finding": "Sağ Bazal Pnömoni veya Atelektazi Şüphesi",
+            "id": "0112406d-29ea1415-c501f29d-5cfd5d41-e0ed2b70",
+            "title": "Vaka 4: Fokal Konsolidasyon / Pnömoni",
+            "finding": "Bibaziler Atelektazi ve Sağ Alt Zon Konsolidasyon Şüphesi",
             "category": "Enfeksiyon / Opasite",
             "badge_color": "#f59e0b"
         },
         {
-            "id": "01f7e5c9-7582e21b-df31df12-32a28198-444ffb02",
-            "title": "Vaka 5: Pulmoner Ödem & Efüzyon",
-            "finding": "İnterstisyel Pulmoner Ödem ve Küçük Efüzyon",
-            "category": "Orta-Yüksek / Efüzyon",
+            "id": "01f7e5c9-758f4b4d-3a5490f9-822bfed0-8b7f7316",
+            "title": "Vaka 5: Pulmoner Ödem & Kardiyomegali",
+            "finding": "İnterstisyel Sıvı Birikimi, Damarsal Konjesyon ve Kalp Büyümesi",
+            "category": "Kardiyak / Ödem",
             "badge_color": "#8b5cf6"
         },
         {
-            "id": "02225efc-f8e916a2-e64e5200-a084323c-a931d86f",
+            "id": "02225efc-f8ee89e0-cb6bb81c-589b2231-74def86b",
             "title": "Vaka 6: Çift Taraflı Plevral Efüzyon",
-            "finding": "Sol ve Sağ Plevral Efüzyon, Bibaziler Opasite",
+            "finding": "Bilateral Kostofrenik Sinüs Kapanması ve Akciğer Zarı Sıvısı",
             "category": "Efüzyon / Takip",
             "badge_color": "#ec4899"
+        },
+        {
+            "id": "00827078-ad17895d-13abf943-33b2ef34-ecaf60b9",
+            "title": "Vaka 7: Santral Hat & Hipoksi Takibi",
+            "finding": "Santral Venöz Kateter Çekilmesi Sonrası Akut Solunum Desteği",
+            "category": "Yoğun Bakım / Kateter",
+            "badge_color": "#06b6d4"
+        },
+        {
+            "id": "00f6367a-bb53009c-e373833e-14201ddd-5edb8f5f",
+            "title": "Vaka 8: KOAH / Pnömoni / Solunum Desteği",
+            "finding": "Endotrakeal Tüp Yerleşimi ve Bilateral Akut Akciğer Opasiteleri",
+            "category": "Acil / Solunum Desteği",
+            "badge_color": "#f97316"
         }
     ]
     
     all_test_files = []
-    if os.path.exists(TEST_IMAGES_DIR):
-        files = [f.replace(".jpg", "") for f in os.listdir(TEST_IMAGES_DIR) if f.endswith(".jpg")]
-        all_test_files = files[:30]
+    # 1. Proje içindeki yerleşik test_data klasörü
+    if os.path.exists(BUNDLED_TEST_IMAGES_DIR):
+        files = [f.replace(".jpg", "") for f in os.listdir(BUNDLED_TEST_IMAGES_DIR) if f.endswith(".jpg")]
+        all_test_files = sorted(files)
+    elif os.path.exists(EXTERNAL_TEST_IMAGES_DIR):
+        files = [f.replace(".jpg", "") for f in os.listdir(EXTERNAL_TEST_IMAGES_DIR) if f.endswith(".jpg")]
+        all_test_files = files[:50]
         
     return {
         "featured": featured_samples,
@@ -951,8 +1000,8 @@ async def get_sample_cases():
 @app.get("/api/sample-image/{sample_id}")
 async def get_sample_image(sample_id: str):
     """Test klasöründeki bir görüntüyü döndürür."""
-    img_path = os.path.join(TEST_IMAGES_DIR, f"{sample_id}.jpg")
-    if not os.path.exists(img_path):
+    img_path = find_test_image_path(sample_id)
+    if not img_path or not os.path.exists(img_path):
         raise HTTPException(status_code=404, detail="Örnek görüntü bulunamadı.")
     return FileResponse(img_path, media_type="image/jpeg")
 
@@ -1068,8 +1117,8 @@ async def analyze_image(
         nparr = np.frombuffer(content, np.uint8)
         raw_img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         base_name = os.path.splitext(file.filename)[0]
-        gt_path = os.path.join(TEST_REPORTS_DIR, f"{base_name}.json")
-        if os.path.exists(gt_path):
+        gt_path = find_test_report_path(base_name)
+        if gt_path and os.path.exists(gt_path):
             try:
                 with open(gt_path, "r", encoding="utf-8") as gf:
                     gt_data = json.load(gf)
@@ -1077,14 +1126,14 @@ async def analyze_image(
             except Exception:
                 pass
     elif sample_id:
-        img_path = os.path.join(TEST_IMAGES_DIR, f"{sample_id}.jpg")
-        if not os.path.exists(img_path):
+        img_path = find_test_image_path(sample_id)
+        if not img_path or not os.path.exists(img_path):
             raise HTTPException(status_code=404, detail=f"Örnek görüntü bulunamadı: {sample_id}")
         raw_img = cv2.imread(img_path)
         is_sample = True
         
-        gt_path = os.path.join(TEST_REPORTS_DIR, f"{sample_id}.json")
-        if os.path.exists(gt_path):
+        gt_path = find_test_report_path(sample_id)
+        if gt_path and os.path.exists(gt_path):
             try:
                 with open(gt_path, "r", encoding="utf-8") as gf:
                     gt_data = json.load(gf)

@@ -254,3 +254,4 @@ def delete_session(token: str) -> bool:
 
 # Modül yüklendiğinde veritabanını hazırla
 init_db()
+
