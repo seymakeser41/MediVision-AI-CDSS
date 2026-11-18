@@ -1,4 +1,5 @@
 import os
+os.environ.setdefault("YOLO_CONFIG_DIR", os.path.dirname(os.path.abspath(__file__)))
 import io
 import json
 import base64
@@ -17,12 +18,13 @@ import nltk
 from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction
 from rouge_score import rouge_scorer
 
-from fastapi import FastAPI, File, UploadFile, Form, HTTPException
+from fastapi import FastAPI, File, UploadFile, Form, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from pydantic import BaseModel
 
+import auth
 from model_mimarisi_v2 import YeniNesilAkcigerModeli
 from model_mimarisi_vlm import AkcigerRaporModeli
 
@@ -447,6 +449,89 @@ async def serve_index():
         with open(index_file, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read())
     return HTMLResponse("<h2>MediVision AI başlatılıyor... Lütfen bekleyiniz.</h2>")
+
+# ==========================================
+# 4.1 GÜVENLİK VE KİMLİK DOĞRULAMA (AUTH) ENDPOINTLERİ
+# ==========================================
+class RegisterRequest(BaseModel):
+    username: str
+    email: str
+    full_name: str
+    title: Optional[str] = "Radyoloji Uzmanı"
+    password: str
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+def get_current_user_optional(authorization: Optional[str] = Header(None)) -> Optional[Dict[str, Any]]:
+    if not authorization:
+        return None
+    token = authorization.replace("Bearer ", "").strip()
+    return auth.get_user_by_token(token)
+
+@app.post("/api/auth/register")
+async def register_user_endpoint(payload: RegisterRequest):
+    """Yeni hekim / araştırmacı kaydı oluşturur."""
+    try:
+        user = auth.create_user(
+            username=payload.username,
+            email=payload.email,
+            full_name=payload.full_name,
+            title=payload.title,
+            password=payload.password
+        )
+        token = auth.create_session(user["id"])
+        return {
+            "success": True,
+            "message": "Hesabınız başarıyla oluşturuldu.",
+            "token": token,
+            "user": user
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Kayıt işlemi sırasında hata: {str(e)}")
+
+@app.post("/api/auth/login")
+async def login_user_endpoint(payload: LoginRequest):
+    """Kullanıcı adı/e-posta ve şifre ile giriş yapar ve güvenli oturum tokenı üretir."""
+    try:
+        user = auth.authenticate_user(payload.username, payload.password)
+        if not user:
+            raise HTTPException(status_code=401, detail="Kullanıcı adı / e-posta veya parola hatalı.")
+        token = auth.create_session(user["id"])
+        return {
+            "success": True,
+            "message": f"Hoş geldiniz, {user['full_name']}.",
+            "token": token,
+            "user": user
+        }
+    except HTTPException:
+        raise
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Giriş hatası: {str(e)}")
+
+@app.post("/api/auth/logout")
+async def logout_user_endpoint(authorization: Optional[str] = Header(None)):
+    """Oturumu güvenli bir şekilde kapatır."""
+    if authorization:
+        token = authorization.replace("Bearer ", "").strip()
+        auth.delete_session(token)
+    return {"success": True, "message": "Başarıyla çıkış yapıldı."}
+
+@app.get("/api/auth/me")
+async def get_my_profile(authorization: Optional[str] = Header(None)):
+    """Aktif giriş yapmış hekimin profil bilgilerini döndürür."""
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Oturum açılmamış.")
+    token = authorization.replace("Bearer ", "").strip()
+    user = auth.get_user_by_token(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Geçersiz veya süresi dolmuş oturum.")
+    return {"success": True, "user": user}
 
 @app.get("/api/status")
 async def get_system_status():
@@ -953,7 +1038,8 @@ async def download_dataset_records(split: str):
 async def analyze_image(
     file: Optional[UploadFile] = File(None),
     sample_id: Optional[str] = Form(None),
-    model_version: Optional[str] = Form("v2")
+    model_version: Optional[str] = Form("v2"),
+    authorization: Optional[str] = Header(None)
 ):
     """
     Ana Uçtan Uca Çıkarım (End-to-End Inference) Endpointi:
@@ -965,6 +1051,12 @@ async def analyze_image(
     6. Varsa orijinal doktor raporu (Ground Truth) ile akademik NLP metriklerini hesaplar
     """
     start_time = time.time()
+    
+    # Oturum açmış hekim bilgisi (varsa rapora eklenir)
+    current_doctor = None
+    if authorization:
+        token = authorization.replace("Bearer ", "").strip()
+        current_doctor = auth.get_user_by_token(token)
     
     # 1. Görüntüyü Oku
     raw_img = None
@@ -1221,6 +1313,7 @@ async def analyze_image(
             "report_text": ground_truth_report.strip() if ground_truth_report else None,
             "metrics": active_model["metrics"]
         },
+        "doctor_info": current_doctor,
         "timing": {
             "total_ms": total_time_ms,
             "yolo_ms": yolo_time_ms,

@@ -7,4 +7,6 @@ runs/
 weights/
 *.pth
 *.pt
+*.db
+Ultralytics/
 .env

@@ -13,7 +13,7 @@
     
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="/static/style.css?v=2.6">
+    <link rel="stylesheet" href="/static/style.css?v=3.0">
 </head>
 <body>
     <!-- Arka Plan Efektleri -->
@@ -61,12 +61,13 @@
             <button class="header-btn" id="btnThemeToggle" title="Karanlık / Aydınlık Mod">
                 <i data-lucide="sun" id="themeIcon"></i>
             </button>
-            <div class="doctor-badge">
-                <div class="doc-avatar">Dr</div>
+            <div class="doctor-badge clickable-badge" id="doctorBadgeBtn" title="Hekim Profili ve Oturum Yönetimi">
+                <div class="doc-avatar" id="docAvatar">Dr</div>
                 <div class="doc-info">
-                    <span class="doc-name">Radyoloji Paneli</span>
-                    <span class="doc-role">Karar Destek Aktif</span>
+                    <span class="doc-name" id="docName">Giriş Yapılmadı</span>
+                    <span class="doc-role" id="docRole">Oturum Açın</span>
                 </div>
+                <i data-lucide="chevron-down" class="badge-chevron" id="badgeChevron"></i>
             </div>
         </div>
     </header>
@@ -1783,8 +1784,218 @@
         </div>
     </div>
 
+    <!-- ================= GİRİŞ VE KAYIT PANELİ (AUTHENTICATION MODAL) ================= -->
+    <div class="modal-backdrop" id="authModal" style="display: none; z-index: 9999999;">
+        <div class="modal-card modal-auth-card">
+            <!-- Modal Header -->
+            <div class="auth-header">
+                <div class="auth-brand-logo">
+                    <div class="logo-icon-wrapper">
+                        <i data-lucide="shield-check" class="auth-shield-icon"></i>
+                        <span class="pulse-ring"></span>
+                    </div>
+                    <div class="auth-brand-texts">
+                        <h3 class="auth-title"><span class="gradient-text">MediVision</span> CDSS AI</h3>
+                        <span class="auth-subtitle">Klinik Karar Destek Sistemi Güvenlik Kapısı</span>
+                    </div>
+                </div>
+                <button class="modal-close" id="btnCloseAuthModal" title="Kapat" style="display: none;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <!-- Notice Banner -->
+            <div class="auth-notice-banner">
+                <i data-lucide="lock" class="notice-icon"></i>
+                <span>Hasta mahremiyeti ve tıbbi veri güvenliği gereğince sisteme giriş yapılması zorunludur.</span>
+            </div>
+
+            <!-- Auth Tabs -->
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" id="tabAuthLoginBtn">
+                    <i data-lucide="log-in"></i>
+                    <span>Hekim Girişi</span>
+                </button>
+                <button type="button" class="auth-tab" id="tabAuthRegisterBtn">
+                    <i data-lucide="user-plus"></i>
+                    <span>Yeni Hekim Kaydı</span>
+                </button>
+            </div>
+
+            <div class="auth-body">
+                <!-- ================= TAB 1: GİRİŞ YAP ================= -->
+                <div class="auth-view active" id="authLoginView">
+                    <form id="formAuthLogin" autocomplete="on">
+                        <div id="loginAlertBox" class="auth-alert" style="display: none;"></div>
+
+                        <div class="form-group auth-input-group">
+                            <label for="loginUsername">Kullanıcı Adı veya E-posta</label>
+                            <div class="input-with-icon">
+                                <i data-lucide="user" class="input-icon"></i>
+                                <input type="text" id="loginUsername" placeholder="Örn: hekim veya doktor@medivision.ai" required autocomplete="username">
+                            </div>
+                        </div>
+
+                        <div class="form-group auth-input-group">
+                            <label for="loginPassword">Güvenli Parola</label>
+                            <div class="input-with-icon">
+                                <i data-lucide="key-round" class="input-icon"></i>
+                                <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+                                <button type="button" class="btn-toggle-pwd" id="btnToggleLoginPwd" title="Parolayı Göster/Gizle">
+                                    <i data-lucide="eye" id="iconEyeLogin"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="auth-options-row">
+                            <label class="remember-label">
+                                <input type="checkbox" id="chkRememberMe" checked>
+                                <span>Beni hatırla</span>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn-primary-action auth-submit-btn" id="btnLoginSubmit">
+                            <i data-lucide="log-in"></i>
+                            <span>Sisteme Güvenli Giriş Yap</span>
+                        </button>
+                    </form>
+
+                    <!-- Hızlı Demo / Değerlendirme Girişleri -->
+                    <div class="demo-login-section">
+                        <div class="demo-divider">
+                            <span>VEYA TEK TIKLA DEĞERLENDİRME HESABI İLE GİR</span>
+                        </div>
+                        <div class="demo-buttons-grid">
+                            <button type="button" class="btn-demo-quick" id="btnQuickDemoDoctor">
+                                <div class="demo-btn-content">
+                                    <span class="demo-role-tag">Hekim Hesabı</span>
+                                    <span class="demo-name">Dr. Şeyma Keser</span>
+                                    <span class="demo-creds">hekim / medivision123</span>
+                                </div>
+                                <i data-lucide="arrow-right" class="demo-arrow"></i>
+                            </button>
+                            <button type="button" class="btn-demo-quick jury-quick-btn" id="btnQuickDemoJury">
+                                <div class="demo-btn-content">
+                                    <span class="demo-role-tag jury-tag">Tez / Jüri Hesabı</span>
+                                    <span class="demo-name">Prof. Dr. Tez Danışmanı</span>
+                                    <span class="demo-creds">hoca / hoca123</span>
+                                </div>
+                                <i data-lucide="arrow-right" class="demo-arrow"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= TAB 2: KAYIT OL ================= -->
+                <div class="auth-view" id="authRegisterView" style="display: none;">
+                    <form id="formAuthRegister" autocomplete="off">
+                        <div id="registerAlertBox" class="auth-alert" style="display: none;"></div>
+
+                        <div class="exp-form-grid">
+                            <div class="form-group auth-input-group">
+                                <label for="regFullName">Ad Soyad & Unvan *</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="user-check" class="input-icon"></i>
+                                    <input type="text" id="regFullName" placeholder="Örn: Dr. Ahmet Yılmaz" required>
+                                </div>
+                            </div>
+                            <div class="form-group auth-input-group">
+                                <label for="regTitle">Tıbbi Branş / Görev *</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="stethoscope" class="input-icon"></i>
+                                    <select id="regTitle" class="auth-select">
+                                        <option value="Radyoloji Uzmanı" selected>Radyoloji Uzmanı</option>
+                                        <option value="Göğüs Hastalıkları Uzmanı">Göğüs Hastalıkları Uzmanı</option>
+                                        <option value="Asistan Hekim (Radyoloji)">Asistan Hekim (Radyoloji)</option>
+                                        <option value="Araştırmacı Hekim">Araştırmacı Hekim</option>
+                                        <option value="Akademisyen / Jüri Üyesi">Akademisyen / Jüri Üyesi</option>
+                                        <option value="Biyomedikal / AI Mühendisi">Biyomedikal / AI Mühendisi</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="exp-form-grid" style="margin-top: 0.75rem;">
+                            <div class="form-group auth-input-group">
+                                <label for="regUsername">Kullanıcı Adı (Giriş İçin) *</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="at-sign" class="input-icon"></i>
+                                    <input type="text" id="regUsername" placeholder="Örn: ahmetyilmaz" required autocomplete="username">
+                                </div>
+                            </div>
+                            <div class="form-group auth-input-group">
+                                <label for="regEmail">Kurumsal / Şahsi E-Posta *</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="mail" class="input-icon"></i>
+                                    <input type="email" id="regEmail" placeholder="ahmet@hastane.gov.tr" required autocomplete="email">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="exp-form-grid" style="margin-top: 0.75rem;">
+                            <div class="form-group auth-input-group">
+                                <label for="regPassword">Parola (En az 6 karakter) *</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="lock" class="input-icon"></i>
+                                    <input type="password" id="regPassword" placeholder="••••••••" required autocomplete="new-password">
+                                </div>
+                            </div>
+                            <div class="form-group auth-input-group">
+                                <label for="regPasswordConfirm">Parola Tekrarı *</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="lock" class="input-icon"></i>
+                                    <input type="password" id="regPasswordConfirm" placeholder="••••••••" required autocomplete="new-password">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="security-crypto-badge">
+                            <i data-lucide="shield"></i>
+                            <span>Parolalarınız PBKDF2-HMAC-SHA256 (100.000 iterasyon) ile tuzlanarak şifrelenir ve güvenle saklanır.</span>
+                        </div>
+
+                        <button type="submit" class="btn-primary-action auth-submit-btn" id="btnRegisterSubmit" style="margin-top: 1rem;">
+                            <i data-lucide="user-plus"></i>
+                            <span>Hekim Kaydını Tamamla ve Giriş Yap</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= HEKİM PROFİLİ VE ÇIKIŞ MENÜSÜ DROPDOWN ================= -->
+    <div class="user-profile-popover" id="userProfilePopover" style="display: none;">
+        <div class="upp-header">
+            <div class="upp-avatar" id="uppAvatar">Dr</div>
+            <div class="upp-details">
+                <span class="upp-name" id="uppFullName">Dr. Şeyma Keser</span>
+                <span class="upp-role" id="uppRole">Radyoloji Uzmanı</span>
+                <span class="upp-email" id="uppEmail">doktor@medivision.ai</span>
+            </div>
+        </div>
+        <div class="upp-divider"></div>
+        <div class="upp-meta">
+            <div class="upp-meta-item">
+                <i data-lucide="shield-check"></i>
+                <span>Oturum Güvenliği: Aktif (PBKDF2-Token)</span>
+            </div>
+            <div class="upp-meta-item">
+                <i data-lucide="database"></i>
+                <span>Veritabanı: medivision_users.db (SQLite)</span>
+            </div>
+        </div>
+        <div class="upp-divider"></div>
+        <div class="upp-actions">
+            <button class="btn-upp-logout" id="btnHeaderLogout">
+                <i data-lucide="log-out"></i>
+                <span>Güvenli Çıkış Yap</span>
+            </button>
+        </div>
+    </div>
+
     <!-- Uygulama JS -->
-    <script src="/static/app.js?v=2.5"></script>
+    <script src="/static/app.js?v=3.0"></script>
     <script>
         // Lucide İkonlarını Başlat
         lucide.createIcons();

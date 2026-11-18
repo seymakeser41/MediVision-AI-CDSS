@@ -81,7 +81,9 @@ document.addEventListener("DOMContentLoaded", () => {
         theme: "dark",
         activeDatasetSplit: "train",
         datasetCache: { train: null, val: null, test: null },
-        datasetFilterQuery: ""
+        datasetFilterQuery: "",
+        currentUser: null,
+        authToken: localStorage.getItem("medivision_token") || null
     };
 
     // DOM Elementleri
@@ -242,7 +244,49 @@ document.addEventListener("DOMContentLoaded", () => {
         printSegConf: document.getElementById("printSegConf"),
         printAreaRatio: document.getElementById("printAreaRatio"),
         printIcd10: document.getElementById("printIcd10"),
-        printDoctorName: document.getElementById("printDoctorName")
+        printDoctorName: document.getElementById("printDoctorName"),
+
+        // Auth ve Kullanıcı Profili Elementleri
+        doctorBadgeBtn: document.getElementById("doctorBadgeBtn"),
+        docAvatar: document.getElementById("docAvatar"),
+        docName: document.getElementById("docName"),
+        docRole: document.getElementById("docRole"),
+        badgeChevron: document.getElementById("badgeChevron"),
+
+        authModal: document.getElementById("authModal"),
+        btnCloseAuthModal: document.getElementById("btnCloseAuthModal"),
+        tabAuthLoginBtn: document.getElementById("tabAuthLoginBtn"),
+        tabAuthRegisterBtn: document.getElementById("tabAuthRegisterBtn"),
+        authLoginView: document.getElementById("authLoginView"),
+        authRegisterView: document.getElementById("authRegisterView"),
+
+        formAuthLogin: document.getElementById("formAuthLogin"),
+        loginUsername: document.getElementById("loginUsername"),
+        loginPassword: document.getElementById("loginPassword"),
+        btnToggleLoginPwd: document.getElementById("btnToggleLoginPwd"),
+        iconEyeLogin: document.getElementById("iconEyeLogin"),
+        loginAlertBox: document.getElementById("loginAlertBox"),
+        btnLoginSubmit: document.getElementById("btnLoginSubmit"),
+
+        btnQuickDemoDoctor: document.getElementById("btnQuickDemoDoctor"),
+        btnQuickDemoJury: document.getElementById("btnQuickDemoJury"),
+
+        formAuthRegister: document.getElementById("formAuthRegister"),
+        regFullName: document.getElementById("regFullName"),
+        regTitle: document.getElementById("regTitle"),
+        regUsername: document.getElementById("regUsername"),
+        regEmail: document.getElementById("regEmail"),
+        regPassword: document.getElementById("regPassword"),
+        regPasswordConfirm: document.getElementById("regPasswordConfirm"),
+        registerAlertBox: document.getElementById("registerAlertBox"),
+        btnRegisterSubmit: document.getElementById("btnRegisterSubmit"),
+
+        userProfilePopover: document.getElementById("userProfilePopover"),
+        uppAvatar: document.getElementById("uppAvatar"),
+        uppFullName: document.getElementById("uppFullName"),
+        uppRole: document.getElementById("uppRole"),
+        uppEmail: document.getElementById("uppEmail"),
+        btnHeaderLogout: document.getElementById("btnHeaderLogout")
     };
 
     // ==========================================
@@ -254,10 +298,362 @@ document.addEventListener("DOMContentLoaded", () => {
         setupEventListeners();
         setupSplitSlider();
         updateModelInfoCard(state.selectedModel);
+        setupAuthSystem();
         await checkSystemStatus();
-        await loadSampleCases();
+        const isAuthenticated = await checkAuthStatus();
+        if (isAuthenticated) {
+            await loadSampleCases();
+        } else {
+            openAuthModal(false);
+        }
         loadDatasetSummary(); // Arka planda sayıları çek
         loadExperimentsLog(); // Deney günlüğünü çek
+    }
+
+    // ==========================================
+    // 3.1 KİMLİK DOĞRULAMA (AUTH) FONKSİYONLARI
+    // ==========================================
+    function setupAuthSystem() {
+        // Sekme Değişimi: Giriş Yap / Kayıt Ol
+        if (elements.tabAuthLoginBtn) {
+            elements.tabAuthLoginBtn.addEventListener("click", () => {
+                elements.tabAuthLoginBtn.classList.add("active");
+                elements.tabAuthRegisterBtn.classList.remove("active");
+                elements.authLoginView.style.display = "block";
+                elements.authRegisterView.style.display = "none";
+                clearAuthAlerts();
+            });
+        }
+
+        if (elements.tabAuthRegisterBtn) {
+            elements.tabAuthRegisterBtn.addEventListener("click", () => {
+                elements.tabAuthRegisterBtn.classList.add("active");
+                elements.tabAuthLoginBtn.classList.remove("active");
+                elements.authRegisterView.style.display = "block";
+                elements.authLoginView.style.display = "none";
+                clearAuthAlerts();
+            });
+        }
+
+        // Parola Göster / Gizle
+        if (elements.btnToggleLoginPwd) {
+            elements.btnToggleLoginPwd.addEventListener("click", () => {
+                const isPassword = elements.loginPassword.type === "password";
+                elements.loginPassword.type = isPassword ? "text" : "password";
+                if (elements.iconEyeLogin) {
+                    elements.iconEyeLogin.setAttribute("data-lucide", isPassword ? "eye-off" : "eye");
+                    if (window.lucide) lucide.createIcons();
+                }
+            });
+        }
+
+        // Modal Kapatma
+        if (elements.btnCloseAuthModal) {
+            elements.btnCloseAuthModal.addEventListener("click", closeAuthModal);
+        }
+
+        // Navbar Profil Rozeti Tıklaması
+        if (elements.doctorBadgeBtn) {
+            elements.doctorBadgeBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (state.currentUser) {
+                    toggleUserProfilePopover();
+                } else {
+                    openAuthModal(true);
+                }
+            });
+        }
+
+        // Popover Çıkış Yap Butonu
+        if (elements.btnHeaderLogout) {
+            elements.btnHeaderLogout.addEventListener("click", async () => {
+                await logoutUser();
+            });
+        }
+
+        // Hızlı Demo Giriş Butonları (Hekim / Jüri)
+        if (elements.btnQuickDemoDoctor) {
+            elements.btnQuickDemoDoctor.addEventListener("click", () => {
+                elements.loginUsername.value = "hekim";
+                elements.loginPassword.value = "medivision123";
+                submitLoginForm();
+            });
+        }
+
+        if (elements.btnQuickDemoJury) {
+            elements.btnQuickDemoJury.addEventListener("click", () => {
+                elements.loginUsername.value = "hoca";
+                elements.loginPassword.value = "hoca123";
+                submitLoginForm();
+            });
+        }
+
+        // Giriş Formu Submit
+        if (elements.formAuthLogin) {
+            elements.formAuthLogin.addEventListener("submit", (e) => {
+                e.preventDefault();
+                submitLoginForm();
+            });
+        }
+
+        // Kayıt Formu Submit
+        if (elements.formAuthRegister) {
+            elements.formAuthRegister.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                await submitRegisterForm();
+            });
+        }
+
+        // Dışarı tıklanınca Profil Popover'ı kapat
+        document.addEventListener("click", (e) => {
+            if (elements.userProfilePopover && elements.userProfilePopover.style.display !== "none") {
+                if (!elements.userProfilePopover.contains(e.target) && !elements.doctorBadgeBtn.contains(e.target)) {
+                    elements.userProfilePopover.style.display = "none";
+                    if (elements.doctorBadgeBtn) elements.doctorBadgeBtn.classList.remove("active");
+                }
+            }
+        });
+    }
+
+    function clearAuthAlerts() {
+        if (elements.loginAlertBox) {
+            elements.loginAlertBox.style.display = "none";
+            elements.loginAlertBox.textContent = "";
+            elements.loginAlertBox.className = "auth-alert";
+        }
+        if (elements.registerAlertBox) {
+            elements.registerAlertBox.style.display = "none";
+            elements.registerAlertBox.textContent = "";
+            elements.registerAlertBox.className = "auth-alert";
+        }
+    }
+
+    function showAuthAlert(box, message, type = "error") {
+        if (!box) return;
+        box.textContent = message;
+        box.className = `auth-alert ${type}`;
+        box.style.display = "flex";
+    }
+
+    function openAuthModal(canClose = true) {
+        if (!elements.authModal) return;
+        elements.authModal.style.display = "flex";
+        if (elements.btnCloseAuthModal) {
+            elements.btnCloseAuthModal.style.display = canClose ? "flex" : "none";
+        }
+        if (elements.userProfilePopover) elements.userProfilePopover.style.display = "none";
+        clearAuthAlerts();
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAuthModal() {
+        if (!elements.authModal) return;
+        elements.authModal.style.display = "none";
+        clearAuthAlerts();
+    }
+
+    function toggleUserProfilePopover() {
+        if (!elements.userProfilePopover) return;
+        const isHidden = elements.userProfilePopover.style.display === "none";
+        elements.userProfilePopover.style.display = isHidden ? "block" : "none";
+        if (elements.doctorBadgeBtn) {
+            if (isHidden) elements.doctorBadgeBtn.classList.add("active");
+            else elements.doctorBadgeBtn.classList.remove("active");
+        }
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function getInitials(name) {
+        if (!name) return "Dr";
+        const parts = name.replace(/^(Dr\.|Prof\.|Doç\.|Uzm\.)\s*/i, "").trim().split(/\s+/);
+        if (parts.length >= 2) {
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        } else if (parts.length === 1 && parts[0].length > 0) {
+            return parts[0].substring(0, 2).toUpperCase();
+        }
+        return "Dr";
+    }
+
+    function updateUserUI(user) {
+        if (user) {
+            const initials = getInitials(user.full_name);
+            if (elements.docAvatar) elements.docAvatar.textContent = initials;
+            if (elements.docName) elements.docName.textContent = user.full_name;
+            if (elements.docRole) elements.docRole.textContent = user.title;
+
+            if (elements.uppAvatar) elements.uppAvatar.textContent = initials;
+            if (elements.uppFullName) elements.uppFullName.textContent = user.full_name;
+            if (elements.uppRole) elements.uppRole.textContent = user.title;
+            if (elements.uppEmail) elements.uppEmail.textContent = user.email;
+
+            if (elements.printDoctorName) {
+                elements.printDoctorName.textContent = `${user.full_name} (${user.title})`;
+            }
+        } else {
+            if (elements.docAvatar) elements.docAvatar.textContent = "Dr";
+            if (elements.docName) elements.docName.textContent = "Giriş Yapılmadı";
+            if (elements.docRole) elements.docRole.textContent = "Oturum Açın";
+        }
+        if (window.lucide) lucide.createIcons();
+    }
+
+    async function checkAuthStatus() {
+        const token = localStorage.getItem("medivision_token");
+        if (!token) {
+            state.currentUser = null;
+            state.authToken = null;
+            updateUserUI(null);
+            return false;
+        }
+
+        try {
+            const res = await fetch("/api/auth/me", {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                state.currentUser = data.user;
+                state.authToken = token;
+                updateUserUI(data.user);
+                return true;
+            } else {
+                localStorage.removeItem("medivision_token");
+                state.currentUser = null;
+                state.authToken = null;
+                updateUserUI(null);
+                return false;
+            }
+        } catch (err) {
+            console.warn("Oturum kontrolü yapılamadı:", err);
+            return false;
+        }
+    }
+
+    async function submitLoginForm() {
+        const username = elements.loginUsername.value.trim();
+        const password = elements.loginPassword.value;
+
+        if (!username || !password) {
+            showAuthAlert(elements.loginAlertBox, "Lütfen kullanıcı adı ve parolanızı giriniz.");
+            return;
+        }
+
+        try {
+            if (elements.btnLoginSubmit) elements.btnLoginSubmit.disabled = true;
+            showAuthAlert(elements.loginAlertBox, "Kimlik doğrulanıyor...", "success");
+
+            const res = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.detail || "Giriş başarısız oldu.");
+            }
+
+            // Başarılı giriş
+            localStorage.setItem("medivision_token", data.token);
+            state.authToken = data.token;
+            state.currentUser = data.user;
+            updateUserUI(data.user);
+            closeAuthModal();
+
+            // Eğer henüz analiz yüklenmediyse örnek vakaları çalıştır
+            if (!state.analysisData) {
+                await loadSampleCases();
+            }
+
+        } catch (err) {
+            showAuthAlert(elements.loginAlertBox, err.message, "error");
+        } finally {
+            if (elements.btnLoginSubmit) elements.btnLoginSubmit.disabled = false;
+        }
+    }
+
+    async function submitRegisterForm() {
+        const full_name = elements.regFullName.value.trim();
+        const title = elements.regTitle.value.trim();
+        const username = elements.regUsername.value.trim().toLowerCase();
+        const email = elements.regEmail.value.trim().toLowerCase();
+        const password = elements.regPassword.value;
+        const passwordConfirm = elements.regPasswordConfirm.value;
+
+        if (!full_name || !username || !email || !password) {
+            showAuthAlert(elements.registerAlertBox, "Lütfen tüm zorunlu alanları doldurunuz.");
+            return;
+        }
+
+        if (password !== passwordConfirm) {
+            showAuthAlert(elements.registerAlertBox, "Girdiğiniz parolalar birbiriyle eşleşmiyor.");
+            return;
+        }
+
+        if (password.length < 6) {
+            showAuthAlert(elements.registerAlertBox, "Parola en az 6 karakter olmalıdır.");
+            return;
+        }
+
+        try {
+            if (elements.btnRegisterSubmit) elements.btnRegisterSubmit.disabled = true;
+            showAuthAlert(elements.registerAlertBox, "Hekim kaydı oluşturuluyor...", "success");
+
+            const res = await fetch("/api/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    username,
+                    email,
+                    full_name,
+                    title,
+                    password
+                })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.detail || "Kayıt sırasında hata oluştu.");
+            }
+
+            // Başarılı kayıt ve otomatik oturum açma
+            localStorage.setItem("medivision_token", data.token);
+            state.authToken = data.token;
+            state.currentUser = data.user;
+            updateUserUI(data.user);
+            closeAuthModal();
+
+            if (!state.analysisData) {
+                await loadSampleCases();
+            }
+
+        } catch (err) {
+            showAuthAlert(elements.registerAlertBox, err.message, "error");
+        } finally {
+            if (elements.btnRegisterSubmit) elements.btnRegisterSubmit.disabled = false;
+        }
+    }
+
+    async function logoutUser() {
+        const token = state.authToken || localStorage.getItem("medivision_token");
+        if (token) {
+            try {
+                await fetch("/api/auth/logout", {
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+            } catch (err) {
+                console.warn("Çıkış isteği iletilemedi:", err);
+            }
+        }
+
+        localStorage.removeItem("medivision_token");
+        state.authToken = null;
+        state.currentUser = null;
+        updateUserUI(null);
+        if (elements.userProfilePopover) elements.userProfilePopover.style.display = "none";
+        openAuthModal(false);
     }
 
     // Dinamik Bilgi Kartını Güncelle
@@ -322,8 +718,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     elements.featuredGrid.appendChild(card);
                 });
 
-                // Varsayılan olarak ilk vakayı hemen seç ve çalıştır!
-                if (data.featured.length > 0) {
+                // Varsayılan olarak ilk vakayı hemen seç ve çalıştır! (Eğer oturum açıksa)
+                if (data.featured.length > 0 && (state.currentUser || state.authToken)) {
                     const firstCard = elements.featuredGrid.querySelector(".featured-item");
                     selectSampleCase(data.featured[0].id, firstCard);
                 }
@@ -362,6 +758,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // 4. ANALİZ VE ÇIKARIM ÇAĞRISI
     // ==========================================
     async function selectSampleCase(sampleId, cardEl = null) {
+        if (!state.currentUser && !state.authToken) {
+            openAuthModal(false);
+            return;
+        }
         if (state.isAnalyzing) return;
         state.activeCaseId = sampleId;
 
@@ -379,6 +779,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function analyzeUploadedFile(file) {
+        if (!state.currentUser && !state.authToken) {
+            openAuthModal(false);
+            return;
+        }
         if (state.isAnalyzing) return;
         state.activeCaseId = file.name;
         elements.activeCaseTag.textContent = `Yüklenen Dosya: ${file.name}`;
@@ -397,8 +801,15 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.loadingStageTitle.textContent = "1/3 YOLO Lezyon/Akciğer Bölütlemesi Yapılıyor...";
             elements.loadingStageDesc.textContent = "YOLOv11-seg derin öğrenme modeli akciğer dokusunu tespit edip maskeliyor (%94.6 Dice).";
 
+            const headers = {};
+            const token = state.authToken || localStorage.getItem("medivision_token");
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+
             const res = await fetch("/api/analyze", {
                 method: "POST",
+                headers: headers,
                 body: formData
             });
 
