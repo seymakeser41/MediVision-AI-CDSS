@@ -465,6 +465,23 @@ document.addEventListener("DOMContentLoaded", () => {
         if (window.lucide) lucide.createIcons();
     }
 
+    // Sunucu hata ayrıntısını okunur metne çevirir (FastAPI doğrulama hataları dizi olarak gelir)
+    function formatApiError(detail, fallback) {
+        if (!detail) return fallback;
+        if (typeof detail === "string") return detail;
+        if (Array.isArray(detail)) {
+            const fieldNames = { username: "Kullanıcı adı", password: "Parola" };
+            return detail.map(d => {
+                const field = d && Array.isArray(d.loc) ? d.loc[d.loc.length - 1] : "";
+                const label = fieldNames[field] || field;
+                return d && d.type === "missing"
+                    ? `${label} alanı eksik.`
+                    : `${label ? label + ": " : ""}${(d && d.msg) || "Geçersiz değer."}`;
+            }).join(" ");
+        }
+        return fallback;
+    }
+
     function getInitials(name) {
         if (!name) return "Dr";
         const parts = name.replace(/^(Dr\.|Prof\.|Doç\.|Uzm\.)\s*/i, "").trim().split(/\s+/);
@@ -544,7 +561,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.detail || "Giriş başarısız oldu.");
+                throw new Error(formatApiError(data.detail, "Giriş başarısız oldu."));
             }
 
             // Başarılı giriş (oturum çerezi sunucu tarafından ayarlandı)
@@ -595,7 +612,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.detail || "Kayıt sırasında hata oluştu.");
+                throw new Error(formatApiError(data.detail, "Kayıt sırasında hata oluştu."));
             }
 
             // Başarılı kayıt ve otomatik oturum açma
@@ -779,7 +796,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.detail || "Analiz sırasında sunucu hatası oluştu.");
+                throw new Error(formatApiError(errData.detail, "Analiz sırasında sunucu hatası oluştu."));
             }
 
             elements.loadingStageTitle.textContent = "2/3 [V3], [V2], [V1] ve [V0] Modelleri Çıkarım Yapıyor...";
