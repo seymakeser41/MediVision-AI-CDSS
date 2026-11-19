@@ -32,10 +32,16 @@ from model_mimarisi_vlm import AkcigerRaporModeli
 # 1. AYARLAR VE DİZİNLER
 # ==========================================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-# Önce ana dizindeki best.pt (Drive'dan indirilen), yoksa yerel eğitim çıktısı kullanılır
-YOLO_WEIGHTS_PATH = os.path.join(BASE_DIR, "best.pt")
-if not os.path.exists(YOLO_WEIGHTS_PATH):
-    YOLO_WEIGHTS_PATH = os.path.join(BASE_DIR, "runs", "segment", "Medikal_Vision", "yolo_lezyon_seg-2", "weights", "best.pt")
+# YOLO ağırlığı öncelik sırası:
+#   1) Ham röntgenle eğitilmiş akciğer modeli (train_yolo_ham.py çıktısı)
+#   2) Ana dizindeki best.pt (Drive'dan indirilen)
+#   3) Eski model (akciğeri önceden ayrılmış görüntülerle eğitildiği için ham röntgende tüm görüntüyü maskeler)
+_YOLO_ADAYLAR = [
+    os.path.join(BASE_DIR, "runs", "segment", "Medikal_Vision", "yolo_akciger_seg_ham", "weights", "best.pt"),
+    os.path.join(BASE_DIR, "best.pt"),
+    os.path.join(BASE_DIR, "runs", "segment", "Medikal_Vision", "yolo_lezyon_seg-2", "weights", "best.pt"),
+]
+YOLO_WEIGHTS_PATH = next((p for p in _YOLO_ADAYLAR if os.path.exists(p)), _YOLO_ADAYLAR[0])
 VLM_WEIGHTS_PATH = os.path.join(BASE_DIR, "vlm_transformer_epoch_20.pth")
 VLM_V1_WEIGHTS_PATH = os.path.join(BASE_DIR, "vlm_rapor_model_epoch_20.pth")
 SOZLUK_PATH = os.path.join(BASE_DIR, "medikal_sozluk.json")
@@ -610,7 +616,7 @@ async def get_system_status():
         "cuda_available": torch.cuda.is_available(),
         "gpu_name": gpu_name,
         "vram_gb": vram_alloc,
-        "yolo_model": "YOLO11-seg (Lezyon/Akciğer Bölütleme)",
+        "yolo_model": "YOLO11-seg (Akciğer Bölütleme)",
         "vlm_model": "DenseNet-121 + Transformer Decoder (20 Epoch - 4865 Kelime)",
         "test_dataset_size": test_count,
         "dice_score": "%94.6",
@@ -755,7 +761,7 @@ async def get_benchmark_results():
             }
         },
         "yolo_metrics": {
-            "model_name": "YOLOv11-seg (Toraks Doku & Lezyon Bölütleyici)",
+            "model_name": "YOLOv11-seg (Akciğer Bölütleyici)",
             "weights": "best.pt (70 Epoch)",
             "dice_score": 94.6,
             "map50": 99.5,
@@ -1196,9 +1202,11 @@ async def analyze_image(
 
     if results[0].masks is not None:
         has_mask = True
-        masks_data = results[0].masks.data.cpu().numpy()
-        raw_comb = np.any(masks_data, axis=0).astype(np.uint8)
-        combined_mask = (cv2.resize(raw_comb, (w, h), interpolation=cv2.INTER_NEAREST) > 0).astype(np.uint8) * 255
+        # masks.xy: orijinal görüntü koordinatlarına hizalanmış poligonlar
+        # (masks.data letterbox dolgusu içerdiği için doğrudan yeniden boyutlandırmak maskeyi kaydırır)
+        for poly in results[0].masks.xy:
+            if len(poly) >= 3:
+                cv2.fillPoly(combined_mask, [np.round(poly).astype(np.int32)], 255)
 
         if results[0].boxes is not None:
             boxes = results[0].boxes.xyxy.cpu().numpy()
@@ -1210,7 +1218,7 @@ async def analyze_image(
                     "x1": int(b[0]), "y1": int(b[1]),
                     "x2": int(b[2]), "y2": int(b[3]),
                     "conf": round(float(c) * 100, 1),
-                    "label": "Lezyon/Doku"
+                    "label": "Akciğer"
                 })
 
     mask_pixels = np.count_nonzero(combined_mask)
@@ -1237,7 +1245,7 @@ async def analyze_image(
         
         for b in boxes_info:
             cv2.rectangle(overlay_bgr, (b["x1"], b["y1"]), (b["x2"], b["y2"]), (0, 255, 128), 2)
-            cv2.putText(overlay_bgr, f"Lezyon %{b['conf']}", (b["x1"], max(b["y1"] - 8, 15)),
+            cv2.putText(overlay_bgr, f"Akciger %{b['conf']}", (b["x1"], max(b["y1"] - 8, 15)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 128), 1, cv2.LINE_AA)
 
     # 3. DÖRT MODEL İLE EŞ ZAMANLI RAPOR ÜRETİMİ (2x2 ABLASYON MATRİSİ)
