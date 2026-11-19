@@ -287,10 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
         formAuthRegister: document.getElementById("formAuthRegister"),
-        regFullName: document.getElementById("regFullName"),
-        regTitle: document.getElementById("regTitle"),
         regUsername: document.getElementById("regUsername"),
-        regEmail: document.getElementById("regEmail"),
         regPassword: document.getElementById("regPassword"),
         regPasswordConfirm: document.getElementById("regPasswordConfirm"),
         registerAlertBox: document.getElementById("registerAlertBox"),
@@ -489,7 +486,10 @@ document.addEventListener("DOMContentLoaded", () => {
             if (elements.uppAvatar) elements.uppAvatar.textContent = initials;
             if (elements.uppFullName) elements.uppFullName.textContent = user.full_name;
             if (elements.uppRole) elements.uppRole.textContent = user.title;
-            if (elements.uppEmail) elements.uppEmail.textContent = user.email;
+            if (elements.uppEmail) {
+                elements.uppEmail.textContent = user.email || "";
+                elements.uppEmail.style.display = user.email ? "" : "none";
+            }
 
             if (elements.printDoctorName) {
                 elements.printDoctorName.textContent = `${user.full_name} (${user.title})`;
@@ -564,15 +564,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function submitRegisterForm() {
-        const full_name = elements.regFullName.value.trim();
-        const title = elements.regTitle.value.trim();
         const username = elements.regUsername.value.trim().toLowerCase();
-        const email = elements.regEmail.value.trim().toLowerCase();
         const password = elements.regPassword.value;
         const passwordConfirm = elements.regPasswordConfirm.value;
 
-        if (!full_name || !username || !email || !password) {
-            showAuthAlert(elements.registerAlertBox, "Lütfen tüm zorunlu alanları doldurunuz.");
+        if (!username || !password) {
+            showAuthAlert(elements.registerAlertBox, "Lütfen kullanıcı adı ve parola giriniz.");
             return;
         }
 
@@ -588,18 +585,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             if (elements.btnRegisterSubmit) elements.btnRegisterSubmit.disabled = true;
-            showAuthAlert(elements.registerAlertBox, "Hekim kaydı oluşturuluyor...", "success");
+            showAuthAlert(elements.registerAlertBox, "Hesap oluşturuluyor...", "success");
 
             const res = await fetch("/api/auth/register", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    username,
-                    email,
-                    full_name,
-                    title,
-                    password
-                })
+                body: JSON.stringify({ username, password })
             });
 
             const data = await res.json();

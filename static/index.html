@@ -1814,11 +1814,11 @@
             <div class="auth-tabs">
                 <button type="button" class="auth-tab active" id="tabAuthLoginBtn">
                     <i data-lucide="log-in"></i>
-                    <span>Hekim Girişi</span>
+                    <span>Giriş Yap</span>
                 </button>
                 <button type="button" class="auth-tab" id="tabAuthRegisterBtn">
                     <i data-lucide="user-plus"></i>
-                    <span>Yeni Hekim Kaydı</span>
+                    <span>Kayıt Ol</span>
                 </button>
             </div>
 
@@ -1829,15 +1829,15 @@
                         <div id="loginAlertBox" class="auth-alert" style="display: none;"></div>
 
                         <div class="form-group auth-input-group">
-                            <label for="loginUsername">Kullanıcı Adı veya E-posta</label>
+                            <label for="loginUsername">Kullanıcı Adı</label>
                             <div class="input-with-icon">
                                 <i data-lucide="user" class="input-icon"></i>
-                                <input type="text" id="loginUsername" placeholder="Kullanıcı adınız veya e-posta adresiniz" required autocomplete="username">
+                                <input type="text" id="loginUsername" placeholder="Kullanıcı adınız" required autocomplete="username">
                             </div>
                         </div>
 
                         <div class="form-group auth-input-group">
-                            <label for="loginPassword">Güvenli Parola</label>
+                            <label for="loginPassword">Parola</label>
                             <div class="input-with-icon">
                                 <i data-lucide="key-round" class="input-icon"></i>
                                 <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
@@ -1856,7 +1856,7 @@
 
                         <button type="submit" class="btn-primary-action auth-submit-btn" id="btnLoginSubmit">
                             <i data-lucide="log-in"></i>
-                            <span>Sisteme Güvenli Giriş Yap</span>
+                            <span>Giriş Yap</span>
                         </button>
                     </form>
 
@@ -1868,61 +1868,27 @@
                     <form id="formAuthRegister" autocomplete="off">
                         <div id="registerAlertBox" class="auth-alert" style="display: none;"></div>
 
-                        <div class="exp-form-grid">
-                            <div class="form-group auth-input-group">
-                                <label for="regFullName">Ad Soyad & Unvan *</label>
-                                <div class="input-with-icon">
-                                    <i data-lucide="user-check" class="input-icon"></i>
-                                    <input type="text" id="regFullName" placeholder="Örn: Dr. Ahmet Yılmaz" required>
-                                </div>
-                            </div>
-                            <div class="form-group auth-input-group">
-                                <label for="regTitle">Tıbbi Branş / Görev *</label>
-                                <div class="input-with-icon">
-                                    <i data-lucide="stethoscope" class="input-icon"></i>
-                                    <select id="regTitle" class="auth-select">
-                                        <option value="Radyoloji Uzmanı" selected>Radyoloji Uzmanı</option>
-                                        <option value="Göğüs Hastalıkları Uzmanı">Göğüs Hastalıkları Uzmanı</option>
-                                        <option value="Asistan Hekim (Radyoloji)">Asistan Hekim (Radyoloji)</option>
-                                        <option value="Araştırmacı Hekim">Araştırmacı Hekim</option>
-                                        <option value="Akademisyen / Jüri Üyesi">Akademisyen / Jüri Üyesi</option>
-                                        <option value="Biyomedikal / AI Mühendisi">Biyomedikal / AI Mühendisi</option>
-                                    </select>
-                                </div>
+                        <div class="form-group auth-input-group">
+                            <label for="regUsername">Kullanıcı Adı</label>
+                            <div class="input-with-icon">
+                                <i data-lucide="user" class="input-icon"></i>
+                                <input type="text" id="regUsername" placeholder="Örn: seyma" required minlength="3" maxlength="32" autocomplete="username">
                             </div>
                         </div>
 
-                        <div class="exp-form-grid" style="margin-top: 0.75rem;">
-                            <div class="form-group auth-input-group">
-                                <label for="regUsername">Kullanıcı Adı (Giriş İçin) *</label>
-                                <div class="input-with-icon">
-                                    <i data-lucide="at-sign" class="input-icon"></i>
-                                    <input type="text" id="regUsername" placeholder="Örn: ahmetyilmaz" required autocomplete="username">
-                                </div>
-                            </div>
-                            <div class="form-group auth-input-group">
-                                <label for="regEmail">Kurumsal / Şahsi E-Posta *</label>
-                                <div class="input-with-icon">
-                                    <i data-lucide="mail" class="input-icon"></i>
-                                    <input type="email" id="regEmail" placeholder="ahmet@hastane.gov.tr" required autocomplete="email">
-                                </div>
+                        <div class="form-group auth-input-group">
+                            <label for="regPassword">Parola (en az 8 karakter, harf + rakam)</label>
+                            <div class="input-with-icon">
+                                <i data-lucide="lock" class="input-icon"></i>
+                                <input type="password" id="regPassword" placeholder="••••••••" required minlength="8" maxlength="128" autocomplete="new-password">
                             </div>
                         </div>
 
-                        <div class="exp-form-grid" style="margin-top: 0.75rem;">
-                            <div class="form-group auth-input-group">
-                                <label for="regPassword">Parola (En az 8 karakter, harf + rakam) *</label>
-                                <div class="input-with-icon">
-                                    <i data-lucide="lock" class="input-icon"></i>
-                                    <input type="password" id="regPassword" placeholder="••••••••" required minlength="8" maxlength="128" autocomplete="new-password">
-                                </div>
-                            </div>
-                            <div class="form-group auth-input-group">
-                                <label for="regPasswordConfirm">Parola Tekrarı *</label>
-                                <div class="input-with-icon">
-                                    <i data-lucide="lock" class="input-icon"></i>
-                                    <input type="password" id="regPasswordConfirm" placeholder="••••••••" required autocomplete="new-password">
-                                </div>
+                        <div class="form-group auth-input-group">
+                            <label for="regPasswordConfirm">Parola Tekrarı</label>
+                            <div class="input-with-icon">
+                                <i data-lucide="lock" class="input-icon"></i>
+                                <input type="password" id="regPasswordConfirm" placeholder="••••••••" required autocomplete="new-password">
                             </div>
                         </div>
 
@@ -1933,7 +1899,7 @@
 
                         <button type="submit" class="btn-primary-action auth-submit-btn" id="btnRegisterSubmit" style="margin-top: 1rem;">
                             <i data-lucide="user-plus"></i>
-                            <span>Hekim Kaydını Tamamla ve Giriş Yap</span>
+                            <span>Kayıt Ol ve Giriş Yap</span>
                         </button>
                     </form>
                 </div>

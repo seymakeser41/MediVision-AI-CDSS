@@ -4,7 +4,7 @@ MediVision AI; derin öğrenme tabanlı bölütleme (YOLOv11-seg) ile görme-dil
 
 ---
 
-## 🔐 1. Güvenli Giriş & Hekim Yetkilendirme Modülü (Authentication)
+## 🔐 1. Güvenli Giriş Modülü (Authentication)
 
 Klinik karar destek sistemlerinde hasta mahremiyeti ve tıbbi veri güvenliği esastır. Bu doğrultuda sisteme parola doğrulamalı, oturum yönetimli güvenli giriş ve kayıt paneli entegre edilmiştir.
 
@@ -14,7 +14,7 @@ Klinik karar destek sistemlerinde hasta mahremiyeti ve tıbbi veri güvenliği e
 * **Parola politikası:** En az 8 karakter, en az bir harf ve bir rakam; kullanıcı adını içeremez.
 * **Oturum yönetimi:** Rastgele 256-bit token, tarayıcıda **HttpOnly + SameSite=Strict** çerezde tutulur (JavaScript erişemez, başka sitelerden gönderilemez). Veritabanında yalnızca token'ın SHA-256 özeti saklanır. Oturum süresi 12 saat, "Beni hatırla" ile 7 gündür.
 * **Kaba kuvvet koruması:** Aynı hesap için 5 hatalı denemeden sonra 15 dakika kilitleme (IP başına ayrıca sınır).
-* **Varsayılan hesap yoktur:** Kodda sabit kullanıcı/parola bulunmaz; herkes **"Yeni Hekim Kaydı"** sekmesinden kendi parolasıyla hesap oluşturur. Eski sürümlerde herkese açık yazılmış demo parolalarını kullanan hesaplar başlangıçta otomatik olarak devre dışı bırakılır.
+* **Varsayılan hesap yoktur:** Kodda sabit kullanıcı/parola bulunmaz; herkes **"Kayıt Ol"** sekmesinden yalnızca kullanıcı adı ve parola belirleyerek hesap oluşturur. Eski sürümlerde herkese açık yazılmış demo parolalarını kullanan hesaplar başlangıçta otomatik olarak devre dışı bırakılır.
 * **Veritabanı:** Yerel **SQLite** (`medivision_users.db`, `.gitignore` ile depo dışında).
 
 ### Yayına alırken
@@ -94,7 +94,7 @@ python app.py
 ```
 
 ### 6. Giriş Yapın
-Tarayıcıda `http://localhost:8000` adresine gidin. Sistem açılışta **giriş panelini** gösterir; ilk kullanımda **"Yeni Hekim Kaydı"** sekmesinden hesap oluşturun, sonraki girişlerde kayıt olduğunuz kullanıcı adı/e-posta ve parolayla giriş yapın. Oturum açılmadan hiçbir analiz veya veri uç noktasına erişilemez.
+Tarayıcıda `http://localhost:8000` adresine gidin. Sistem açılışta **giriş panelini** gösterir; ilk kullanımda **"Kayıt Ol"** sekmesinden kullanıcı adı ve parola belirleyin, sonraki girişlerde bu kullanıcı adı ve parolayla giriş yapın. Oturum açılmadan hiçbir analiz veya veri uç noktasına erişilemez.
 
 ---
 

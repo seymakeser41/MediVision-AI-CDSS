@@ -93,7 +93,7 @@ def init_db():
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT UNIQUE NOT NULL,
-                email TEXT UNIQUE NOT NULL,
+                email TEXT UNIQUE,
                 full_name TEXT NOT NULL,
                 title TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
@@ -103,6 +103,9 @@ def init_db():
                 last_login TEXT
             )
         """)
+        info = {r["name"]: r for r in cur.execute("PRAGMA table_info(users)")}
+        if info.get("email") is not None and info["email"]["notnull"]:
+            _make_email_optional(cur)
         cols = {r["name"] for r in cur.execute("PRAGMA table_info(users)")}
         if "iterations" not in cols:
             cur.execute(f"ALTER TABLE users ADD COLUMN iterations INTEGER NOT NULL DEFAULT {LEGACY_ITERATIONS}")
@@ -127,6 +130,33 @@ def init_db():
         conn.commit()
 
 
+def _make_email_optional(cur):
+    """Eski şemada zorunlu olan e-posta sütununu opsiyonel hale getirir (veriler korunur)."""
+    old_cols = [r["name"] for r in cur.execute("PRAGMA table_info(users)")]
+    cur.execute("PRAGMA foreign_keys = OFF")
+    cur.execute("ALTER TABLE users RENAME TO users_old")
+    cur.execute("""
+        CREATE TABLE users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            email TEXT UNIQUE,
+            full_name TEXT NOT NULL,
+            title TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            salt TEXT NOT NULL,
+            is_active INTEGER DEFAULT 1,
+            created_at TEXT NOT NULL,
+            last_login TEXT
+        )
+    """)
+    if "iterations" in old_cols:
+        cur.execute(f"ALTER TABLE users ADD COLUMN iterations INTEGER NOT NULL DEFAULT {LEGACY_ITERATIONS}")
+    col_list = ", ".join(old_cols)
+    cur.execute(f"INSERT INTO users ({col_list}) SELECT {col_list} FROM users_old")
+    cur.execute("DROP TABLE users_old")
+    cur.execute("PRAGMA foreign_keys = ON")
+
+
 def _disable_public_demo_accounts(cur):
     """Parolası eskiden README'de yayımlanmış hesaplar hâlâ o parolayı kullanıyorsa kapatılır."""
     for username, public_pwd in _PUBLIC_DEMO_CREDENTIALS.items():
@@ -141,7 +171,6 @@ def _disable_public_demo_accounts(cur):
 
 # ------------------------------------------------------------------ kullanıcılar
 _USERNAME_RE = re.compile(r"^[a-z0-9._-]{3,32}$")
-_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def _public_user(row) -> Dict[str, Any]:
@@ -149,34 +178,26 @@ def _public_user(row) -> Dict[str, Any]:
             "full_name": row["full_name"], "title": row["title"]}
 
 
-def create_user(username: str, email: str, full_name: str, title: str, password: str) -> Dict[str, Any]:
+def create_user(username: str, password: str) -> Dict[str, Any]:
+    """Yalnızca kullanıcı adı ve parola ile yeni hesap oluşturur."""
     username = (username or "").strip().lower()
-    email = (email or "").strip().lower()
-    full_name = (full_name or "").strip()
-    title = (title or "").strip() or "Araştırmacı Hekim"
-
     if not _USERNAME_RE.match(username):
         raise ValueError("Kullanıcı adı 3-32 karakter olmalı ve yalnızca küçük harf, rakam, nokta, alt çizgi veya tire içermelidir.")
-    if not _EMAIL_RE.match(email) or len(email) > 254:
-        raise ValueError("Geçerli bir e-posta adresi giriniz.")
-    if not 2 <= len(full_name) <= 100:
-        raise ValueError("Ad soyad 2-100 karakter arasında olmalıdır.")
-    if len(title) > 100:
-        raise ValueError("Görev/branş bilgisi çok uzun.")
     validate_password_strength(password, username)
 
+    full_name, title = username, "Kullanıcı"
     pwd_hash, salt = hash_password(password)
     with get_db_connection() as conn:
         cur = conn.cursor()
-        if cur.execute("SELECT 1 FROM users WHERE username = ? OR email = ?", (username, email)).fetchone():
-            raise ValueError("Bu kullanıcı adı veya e-posta adresi zaten kayıtlıdır.")
+        if cur.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
+            raise ValueError("Bu kullanıcı adı zaten alınmış.")
         cur.execute("""
             INSERT INTO users (username, email, full_name, title, password_hash, salt, iterations, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        """, (username, email, full_name, title, pwd_hash, salt, ITERATIONS, _utcnow().isoformat()))
+            VALUES (?, NULL, ?, ?, ?, ?, ?, ?)
+        """, (username, full_name, title, pwd_hash, salt, ITERATIONS, _utcnow().isoformat()))
         conn.commit()
         user_id = cur.lastrowid
-    return {"id": user_id, "username": username, "email": email, "full_name": full_name, "title": title}
+    return {"id": user_id, "username": username, "email": None, "full_name": full_name, "title": title}
 
 
 # ------------------------------------------------------------------ kilitleme
@@ -229,8 +250,8 @@ def authenticate_user(identifier: str, password: str, client_ip: str = "-") -> O
         cur = conn.cursor()
         row = cur.execute("""
             SELECT id, username, email, full_name, title, password_hash, salt, iterations, is_active
-            FROM users WHERE username = ? OR email = ?
-        """, (identifier, identifier)).fetchone()
+            FROM users WHERE username = ?
+        """, (identifier,)).fetchone()
 
         if not row:
             verify_password(password or "", _DUMMY_HASH, _DUMMY_SALT)  # zamanlama farkını gizle

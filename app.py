@@ -529,9 +529,6 @@ async def serve_index():
 # ==========================================
 class RegisterRequest(BaseModel):
     username: str
-    email: str
-    full_name: str
-    title: Optional[str] = "Radyoloji Uzmanı"
     password: str
 
 class LoginRequest(BaseModel):
@@ -553,13 +550,7 @@ def _set_session_cookie(response: Response, token: str, max_age: Optional[int]):
 async def register_user_endpoint(payload: RegisterRequest, request: Request, response: Response):
     """Yeni hekim / araştırmacı kaydı oluşturur ve oturum açar."""
     try:
-        user = auth.create_user(
-            username=payload.username,
-            email=payload.email,
-            full_name=payload.full_name,
-            title=payload.title,
-            password=payload.password
-        )
+        user = auth.create_user(username=payload.username, password=payload.password)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     token, _ = auth.create_session(user["id"], remember=False)
@@ -580,14 +571,14 @@ async def login_user_endpoint(payload: LoginRequest, request: Request, response:
     except ValueError as e:
         raise HTTPException(status_code=403, detail=str(e))
     if not user:
-        raise HTTPException(status_code=401, detail="Kullanıcı adı / e-posta veya parola hatalı.")
+        raise HTTPException(status_code=401, detail="Kullanıcı adı veya parola hatalı.")
 
     old = _request_token(request)
     if old:
         auth.delete_session(old)  # oturum sabitleme (session fixation) önlemi
     token, lifetime = auth.create_session(user["id"], remember=payload.remember)
     _set_session_cookie(response, token, lifetime if payload.remember else None)
-    return {"success": True, "message": f"Hoş geldiniz, {user['full_name']}.", "user": user}
+    return {"success": True, "message": f"Hoş geldiniz, {user['username']}.", "user": user}
 
 
 @app.post("/api/auth/logout")
