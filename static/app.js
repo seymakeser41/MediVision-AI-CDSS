@@ -987,7 +987,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const percentage = (x / rect.width) * 100;
 
             state.sliderPosition = percentage;
-            elements.splitAfterWrapper.style.width = `${percentage}%`;
+            elements.splitAfterWrapper.style.clipPath = `inset(0 ${100 - percentage}% 0 0)`;
             elements.sliderHandle.style.left = `${percentage}%`;
         };
 
@@ -1043,7 +1043,7 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.singleImgContainer.style.display = "none";
             elements.splitImgBefore.src = imgs.original;
             elements.splitImgAfter.src = imgs.mask_overlay;
-            elements.splitAfterWrapper.style.width = `${state.sliderPosition}%`;
+            elements.splitAfterWrapper.style.clipPath = `inset(0 ${100 - state.sliderPosition}% 0 0)`;
             elements.sliderHandle.style.left = `${state.sliderPosition}%`;
         } else {
             elements.splitSliderContainer.style.display = "none";
@@ -1460,7 +1460,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Sıfırla
         elements.btnResetZoom.addEventListener("click", () => {
             state.sliderPosition = 50;
-            elements.splitAfterWrapper.style.width = "50%";
+            elements.splitAfterWrapper.style.clipPath = "inset(0 50% 0 0)";
             elements.sliderHandle.style.left = "50%";
         });
 
