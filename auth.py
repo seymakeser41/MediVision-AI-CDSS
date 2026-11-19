@@ -113,7 +113,8 @@ def init_db():
         # Eski oturum tablosu düz token saklıyordu -> tamamen yeniden oluşturulur
         # (mevcut oturumlar sonlanır, kullanıcılar yeniden giriş yapar).
         scols = {r["name"] for r in cur.execute("PRAGMA table_info(sessions)")}
-        if scols and "token_hash" not in scols:
+        fk_targets = {r["table"] for r in cur.execute("PRAGMA foreign_key_list(sessions)")}
+        if scols and ("token_hash" not in scols or fk_targets - {"users"}):
             cur.execute("DROP TABLE sessions")
         cur.execute("""
             CREATE TABLE IF NOT EXISTS sessions (
@@ -133,10 +134,8 @@ def init_db():
 def _make_email_optional(cur):
     """Eski şemada zorunlu olan e-posta sütununu opsiyonel hale getirir (veriler korunur)."""
     old_cols = [r["name"] for r in cur.execute("PRAGMA table_info(users)")]
-    cur.execute("PRAGMA foreign_keys = OFF")
-    cur.execute("ALTER TABLE users RENAME TO users_old")
     cur.execute("""
-        CREATE TABLE users (
+        CREATE TABLE users_new (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT UNIQUE NOT NULL,
             email TEXT UNIQUE,
@@ -150,11 +149,13 @@ def _make_email_optional(cur):
         )
     """)
     if "iterations" in old_cols:
-        cur.execute(f"ALTER TABLE users ADD COLUMN iterations INTEGER NOT NULL DEFAULT {LEGACY_ITERATIONS}")
+        cur.execute(f"ALTER TABLE users_new ADD COLUMN iterations INTEGER NOT NULL DEFAULT {LEGACY_ITERATIONS}")
     col_list = ", ".join(old_cols)
-    cur.execute(f"INSERT INTO users ({col_list}) SELECT {col_list} FROM users_old")
-    cur.execute("DROP TABLE users_old")
-    cur.execute("PRAGMA foreign_keys = ON")
+    cur.execute(f"INSERT INTO users_new ({col_list}) SELECT {col_list} FROM users")
+    # Oturumlar geçicidir; tablo users'a bağlı olduğu için önce kaldırılır, aşağıda yeniden oluşturulur
+    cur.execute("DROP TABLE IF EXISTS sessions")
+    cur.execute("DROP TABLE users")
+    cur.execute("ALTER TABLE users_new RENAME TO users")
 
 
 def _disable_public_demo_accounts(cur):
