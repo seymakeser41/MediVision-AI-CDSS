@@ -66,23 +66,35 @@ Sistemde şeffaf klinik karar destek amacıyla 4 farklı model eş zamanlı olar
 
 ### 1. Gereksinimler
 * Python 3.10 veya üzeri
-* CUDA destekli NVIDIA GPU (Önerilen) veya CPU modu
+* Git
+* CUDA destekli NVIDIA GPU (önerilen; sistem CPU ile de çalışır)
 
-### 2. Tek Tıkla Başlatma (Windows)
-Proje kök dizininde bulunan başlatıcıya çift tıklayınız:
+### 2. Projeyi Klonlayın
 ```bash
-baslat_web.bat
+git clone https://github.com/seymakeser41/MediVision-AI-CDSS.git
+cd MediVision-AI-CDSS
 ```
 
-### 3. Komut Satırından Başlatma
+### 3. Kütüphaneleri Kurun
 ```bash
-# Sanal ortamı aktif et
-.\medikal_env\Scripts\activate
+pip install -r requirements.txt
+```
 
-# Sunucuyu başlat
+### 4. Model Ağırlıklarını İndirin (.pth ve .pt)
+GitHub'ın 100 MB dosya sınırı nedeniyle eğitilmiş model dosyaları bu repoda bulunmaz. Ağırlıkları aşağıdaki bağlantıdan indirin:
+
+🔗 [Model Ağırlıkları (Google Drive)](https://drive.google.com/drive/folders/1tV8YrNpXFPdYoWOnFJzCwPnh625aMW6O?usp=drive_link)
+
+İndirdiğiniz dosyaları (örn. `best.pt`, `vlm_transformer_epoch_20.pth`) projenin ana dizinine (`app.py` ile aynı yere) kopyalayın.
+
+### 5. Sistemi Başlatın
+Windows'ta `baslat_web.bat` dosyasına çift tıklayın veya komut satırından:
+```bash
 python app.py
 ```
-Sunucu başladığında tarayıcınızdan `http://localhost:8000` adresine giderek hekim giriş paneline erişebilirsiniz.
+
+### 6. Giriş Yapın
+Tarayıcıda `http://localhost:8000` adresine gidin. Sistem açılışta **giriş panelini** gösterir; ilk kullanımda **"Yeni Hekim Kaydı"** sekmesinden hesap oluşturun, sonraki girişlerde kayıt olduğunuz kullanıcı adı/e-posta ve parolayla giriş yapın. Oturum açılmadan hiçbir analiz veya veri uç noktasına erişilemez.
 
 ---
 
