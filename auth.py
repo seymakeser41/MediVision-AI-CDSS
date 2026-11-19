@@ -170,7 +170,7 @@ def _disable_public_demo_accounts(cur):
 
 
 # ------------------------------------------------------------------ kullanıcılar
-_USERNAME_RE = re.compile(r"^[a-z0-9._-]{3,32}$")
+_USERNAME_RE = re.compile(r"^[a-z0-9._@+-]{3,64}$")
 
 
 def _public_user(row) -> Dict[str, Any]:
@@ -182,7 +182,7 @@ def create_user(username: str, password: str) -> Dict[str, Any]:
     """Yalnızca kullanıcı adı ve parola ile yeni hesap oluşturur."""
     username = (username or "").strip().lower()
     if not _USERNAME_RE.match(username):
-        raise ValueError("Kullanıcı adı 3-32 karakter olmalı ve yalnızca küçük harf, rakam, nokta, alt çizgi veya tire içermelidir.")
+        raise ValueError("Kullanıcı adı 3-64 karakter olmalı; boşluk ve Türkçe karakter içermemelidir (harf, rakam ve . _ - @ + kullanılabilir).")
     validate_password_strength(password, username)
 
     full_name, title = username, "Kullanıcı"
