@@ -83,7 +83,23 @@ document.addEventListener("DOMContentLoaded", () => {
         datasetCache: { train: null, val: null, test: null },
         datasetFilterQuery: "",
         currentUser: null,
-        authToken: localStorage.getItem("medivision_token") || null
+        authToken: null // Oturum artık HttpOnly çerezde tutulur; JS token'a erişmez
+    };
+
+    // Eski sürümlerden kalan token'ı tarayıcı deposundan temizle
+    try { localStorage.removeItem("medivision_token"); } catch (e) {}
+
+    // Oturum süresi dolarsa / sunucu 401 dönerse giriş panelini aç
+    const _nativeFetch = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+        const res = await _nativeFetch(input, { credentials: "same-origin", ...init });
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        if (res.status === 401 && url.includes("/api/") && !url.includes("/api/auth/")) {
+            state.currentUser = null;
+            updateUserUI(null);
+            openAuthModal(false);
+        }
+        return res;
     };
 
     // DOM Elementleri
@@ -267,9 +283,8 @@ document.addEventListener("DOMContentLoaded", () => {
         iconEyeLogin: document.getElementById("iconEyeLogin"),
         loginAlertBox: document.getElementById("loginAlertBox"),
         btnLoginSubmit: document.getElementById("btnLoginSubmit"),
+        chkRememberMe: document.getElementById("chkRememberMe"),
 
-        btnQuickDemoDoctor: document.getElementById("btnQuickDemoDoctor"),
-        btnQuickDemoJury: document.getElementById("btnQuickDemoJury"),
 
         formAuthRegister: document.getElementById("formAuthRegister"),
         regFullName: document.getElementById("regFullName"),
@@ -299,12 +314,19 @@ document.addEventListener("DOMContentLoaded", () => {
         setupSplitSlider();
         updateModelInfoCard(state.selectedModel);
         setupAuthSystem();
-        await checkSystemStatus();
         const isAuthenticated = await checkAuthStatus();
         if (isAuthenticated) {
-            await loadSampleCases();
+            await loadProtectedData();
         } else {
             openAuthModal(false);
+        }
+    }
+
+    // Sunucudaki tüm veriler oturum gerektirir; yalnızca giriş yapıldıktan sonra yüklenir
+    async function loadProtectedData() {
+        await checkSystemStatus();
+        if (!state.analysisData) {
+            await loadSampleCases();
         }
         loadDatasetSummary(); // Arka planda sayıları çek
         loadExperimentsLog(); // Deney günlüğünü çek
@@ -368,23 +390,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (elements.btnHeaderLogout) {
             elements.btnHeaderLogout.addEventListener("click", async () => {
                 await logoutUser();
-            });
-        }
-
-        // Hızlı Demo Giriş Butonları (Hekim / Jüri)
-        if (elements.btnQuickDemoDoctor) {
-            elements.btnQuickDemoDoctor.addEventListener("click", () => {
-                elements.loginUsername.value = "hekim";
-                elements.loginPassword.value = "medivision123";
-                submitLoginForm();
-            });
-        }
-
-        if (elements.btnQuickDemoJury) {
-            elements.btnQuickDemoJury.addEventListener("click", () => {
-                elements.loginUsername.value = "hoca";
-                elements.loginPassword.value = "hoca123";
-                submitLoginForm();
             });
         }
 
@@ -498,36 +503,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function checkAuthStatus() {
-        const token = localStorage.getItem("medivision_token");
-        if (!token) {
-            state.currentUser = null;
-            state.authToken = null;
-            updateUserUI(null);
-            return false;
-        }
-
         try {
-            const res = await fetch("/api/auth/me", {
-                headers: { "Authorization": `Bearer ${token}` }
-            });
-
+            const res = await fetch("/api/auth/me");
             if (res.ok) {
                 const data = await res.json();
                 state.currentUser = data.user;
-                state.authToken = token;
                 updateUserUI(data.user);
                 return true;
-            } else {
-                localStorage.removeItem("medivision_token");
-                state.currentUser = null;
-                state.authToken = null;
-                updateUserUI(null);
-                return false;
             }
         } catch (err) {
             console.warn("Oturum kontrolü yapılamadı:", err);
-            return false;
         }
+        state.currentUser = null;
+        updateUserUI(null);
+        return false;
     }
 
     async function submitLoginForm() {
@@ -546,7 +535,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const res = await fetch("/api/auth/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username, password })
+                body: JSON.stringify({
+                    username,
+                    password,
+                    remember: !!(elements.chkRememberMe && elements.chkRememberMe.checked)
+                })
             });
 
             const data = await res.json();
@@ -554,17 +547,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error(data.detail || "Giriş başarısız oldu.");
             }
 
-            // Başarılı giriş
-            localStorage.setItem("medivision_token", data.token);
-            state.authToken = data.token;
+            // Başarılı giriş (oturum çerezi sunucu tarafından ayarlandı)
+            elements.loginPassword.value = "";
             state.currentUser = data.user;
             updateUserUI(data.user);
             closeAuthModal();
 
             // Eğer henüz analiz yüklenmediyse örnek vakaları çalıştır
-            if (!state.analysisData) {
-                await loadSampleCases();
-            }
+            await loadProtectedData();
 
         } catch (err) {
             showAuthAlert(elements.loginAlertBox, err.message, "error");
@@ -591,8 +581,8 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (password.length < 6) {
-            showAuthAlert(elements.registerAlertBox, "Parola en az 6 karakter olmalıdır.");
+        if (password.length < 8 || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(password) || !/\d/.test(password)) {
+            showAuthAlert(elements.registerAlertBox, "Parola en az 8 karakter olmalı ve en az bir harf ile bir rakam içermelidir.");
             return;
         }
 
@@ -618,15 +608,13 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             // Başarılı kayıt ve otomatik oturum açma
-            localStorage.setItem("medivision_token", data.token);
-            state.authToken = data.token;
+            elements.regPassword.value = "";
+            elements.regPasswordConfirm.value = "";
             state.currentUser = data.user;
             updateUserUI(data.user);
             closeAuthModal();
 
-            if (!state.analysisData) {
-                await loadSampleCases();
-            }
+            await loadProtectedData();
 
         } catch (err) {
             showAuthAlert(elements.registerAlertBox, err.message, "error");
@@ -636,21 +624,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function logoutUser() {
-        const token = state.authToken || localStorage.getItem("medivision_token");
-        if (token) {
-            try {
-                await fetch("/api/auth/logout", {
-                    method: "POST",
-                    headers: { "Authorization": `Bearer ${token}` }
-                });
-            } catch (err) {
-                console.warn("Çıkış isteği iletilemedi:", err);
-            }
+        try {
+            await fetch("/api/auth/logout", { method: "POST" });
+        } catch (err) {
+            console.warn("Çıkış isteği iletilemedi:", err);
         }
-
-        localStorage.removeItem("medivision_token");
-        state.authToken = null;
         state.currentUser = null;
+        state.analysisData = null;
         updateUserUI(null);
         if (elements.userProfilePopover) elements.userProfilePopover.style.display = "none";
         openAuthModal(false);
@@ -719,7 +699,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
 
                 // Varsayılan olarak ilk vakayı hemen seç ve çalıştır! (Eğer oturum açıksa)
-                if (data.featured.length > 0 && (state.currentUser || state.authToken)) {
+                if (data.featured.length > 0 && state.currentUser) {
                     const firstCard = elements.featuredGrid.querySelector(".featured-item");
                     selectSampleCase(data.featured[0].id, firstCard);
                 }
@@ -758,7 +738,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 4. ANALİZ VE ÇIKARIM ÇAĞRISI
     // ==========================================
     async function selectSampleCase(sampleId, cardEl = null) {
-        if (!state.currentUser && !state.authToken) {
+        if (!state.currentUser) {
             openAuthModal(false);
             return;
         }
@@ -779,7 +759,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function analyzeUploadedFile(file) {
-        if (!state.currentUser && !state.authToken) {
+        if (!state.currentUser) {
             openAuthModal(false);
             return;
         }
@@ -801,15 +781,8 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.loadingStageTitle.textContent = "1/3 YOLO Lezyon/Akciğer Bölütlemesi Yapılıyor...";
             elements.loadingStageDesc.textContent = "YOLOv11-seg derin öğrenme modeli akciğer dokusunu tespit edip maskeliyor (%94.6 Dice).";
 
-            const headers = {};
-            const token = state.authToken || localStorage.getItem("medivision_token");
-            if (token) {
-                headers["Authorization"] = `Bearer ${token}`;
-            }
-
             const res = await fetch("/api/analyze", {
                 method: "POST",
-                headers: headers,
                 body: formData
             });
 

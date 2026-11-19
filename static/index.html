@@ -1832,7 +1832,7 @@
                             <label for="loginUsername">Kullanıcı Adı veya E-posta</label>
                             <div class="input-with-icon">
                                 <i data-lucide="user" class="input-icon"></i>
-                                <input type="text" id="loginUsername" placeholder="Örn: hekim veya doktor@medivision.ai" required autocomplete="username">
+                                <input type="text" id="loginUsername" placeholder="Kullanıcı adınız veya e-posta adresiniz" required autocomplete="username">
                             </div>
                         </div>
 
@@ -1860,30 +1860,7 @@
                         </button>
                     </form>
 
-                    <!-- Hızlı Demo / Değerlendirme Girişleri -->
-                    <div class="demo-login-section">
-                        <div class="demo-divider">
-                            <span>VEYA TEK TIKLA DEĞERLENDİRME HESABI İLE GİR</span>
-                        </div>
-                        <div class="demo-buttons-grid">
-                            <button type="button" class="btn-demo-quick" id="btnQuickDemoDoctor">
-                                <div class="demo-btn-content">
-                                    <span class="demo-role-tag">Hekim Hesabı</span>
-                                    <span class="demo-name">Dr. Şeyma Keser</span>
-                                    <span class="demo-creds">hekim / medivision123</span>
-                                </div>
-                                <i data-lucide="arrow-right" class="demo-arrow"></i>
-                            </button>
-                            <button type="button" class="btn-demo-quick jury-quick-btn" id="btnQuickDemoJury">
-                                <div class="demo-btn-content">
-                                    <span class="demo-role-tag jury-tag">Tez / Jüri Hesabı</span>
-                                    <span class="demo-name">Prof. Dr. Tez Danışmanı</span>
-                                    <span class="demo-creds">hoca / hoca123</span>
-                                </div>
-                                <i data-lucide="arrow-right" class="demo-arrow"></i>
-                            </button>
-                        </div>
-                    </div>
+
                 </div>
 
                 <!-- ================= TAB 2: KAYIT OL ================= -->
@@ -1934,10 +1911,10 @@
 
                         <div class="exp-form-grid" style="margin-top: 0.75rem;">
                             <div class="form-group auth-input-group">
-                                <label for="regPassword">Parola (En az 6 karakter) *</label>
+                                <label for="regPassword">Parola (En az 8 karakter, harf + rakam) *</label>
                                 <div class="input-with-icon">
                                     <i data-lucide="lock" class="input-icon"></i>
-                                    <input type="password" id="regPassword" placeholder="••••••••" required autocomplete="new-password">
+                                    <input type="password" id="regPassword" placeholder="••••••••" required minlength="8" maxlength="128" autocomplete="new-password">
                                 </div>
                             </div>
                             <div class="form-group auth-input-group">
@@ -1951,7 +1928,7 @@
 
                         <div class="security-crypto-badge">
                             <i data-lucide="shield"></i>
-                            <span>Parolalarınız PBKDF2-HMAC-SHA256 (100.000 iterasyon) ile tuzlanarak şifrelenir ve güvenle saklanır.</span>
+                            <span>Parolalarınız PBKDF2-HMAC-SHA256 (600.000 iterasyon) ile tuzlanarak şifrelenir ve güvenle saklanır.</span>
                         </div>
 
                         <button type="submit" class="btn-primary-action auth-submit-btn" id="btnRegisterSubmit" style="margin-top: 1rem;">

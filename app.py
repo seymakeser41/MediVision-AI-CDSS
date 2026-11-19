@@ -18,7 +18,7 @@ import nltk
 from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction
 from rouge_score import rouge_scorer
 
-from fastapi import FastAPI, File, UploadFile, Form, HTTPException, Header, Depends
+from fastapi import FastAPI, File, UploadFile, Form, HTTPException, Header, Depends, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
@@ -460,13 +460,53 @@ app = FastAPI(
     version="2.0.0"
 )
 
+# Yalnızca uygulamanın kendi adresinden gelen tarayıcı isteklerine izin verilir
+# (eski "*" ayarı, kimlik bilgili isteklerle birlikte güvensizdi).
+ALLOWED_ORIGINS = [o.strip() for o in os.environ.get(
+    "MEDIVISION_ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
+
+# ------------------------------------------------------------------
+# Oturum zorunluluğu: /api/ altındaki her istek geçerli bir oturum ister.
+# Arayüzdeki giriş paneli tek başına koruma sağlamaz; asıl kontrol buradadır.
+# ------------------------------------------------------------------
+SESSION_COOKIE = "medivision_session"
+SECURE_COOKIE = os.environ.get("MEDIVISION_SECURE_COOKIE", "0") == "1"  # HTTPS altında 1 yapılmalı
+PUBLIC_API_PATHS = {"/api/auth/login", "/api/auth/register", "/api/auth/logout"}
+
+
+def _request_token(request: Request) -> Optional[str]:
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        return token
+    authz = request.headers.get("authorization", "")
+    if authz.lower().startswith("bearer "):
+        return authz[7:].strip() or None
+    return None
+
+
+@app.middleware("http")
+async def require_session_middleware(request: Request, call_next):
+    path = request.url.path
+    request.state.user = None
+    if path.startswith("/api/") and path not in PUBLIC_API_PATHS and request.method != "OPTIONS":
+        user = auth.get_user_by_token(_request_token(request))
+        if not user:
+            return JSONResponse(status_code=401, content={"detail": "Bu işlem için oturum açmanız gerekir."})
+        request.state.user = user
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    if path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 # Statik dosyalar dizini
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -494,16 +534,21 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
+    remember: bool = False
 
-def get_current_user_optional(authorization: Optional[str] = Header(None)) -> Optional[Dict[str, Any]]:
-    if not authorization:
-        return None
-    token = authorization.replace("Bearer ", "").strip()
-    return auth.get_user_by_token(token)
+
+def _set_session_cookie(response: Response, token: str, max_age: Optional[int]):
+    response.set_cookie(
+        key=SESSION_COOKIE, value=token, max_age=max_age, path="/",
+        httponly=True,          # JavaScript erişemez (XSS ile çalınamaz)
+        samesite="strict",      # Başka sitelerden gelen isteklerde gönderilmez (CSRF koruması)
+        secure=SECURE_COOKIE,
+    )
+
 
 @app.post("/api/auth/register")
-async def register_user_endpoint(payload: RegisterRequest):
-    """Yeni hekim / araştırmacı kaydı oluşturur."""
+async def register_user_endpoint(payload: RegisterRequest, request: Request, response: Response):
+    """Yeni hekim / araştırmacı kaydı oluşturur ve oturum açar."""
     try:
         user = auth.create_user(
             username=payload.username,
@@ -512,57 +557,48 @@ async def register_user_endpoint(payload: RegisterRequest):
             title=payload.title,
             password=payload.password
         )
-        token = auth.create_session(user["id"])
-        return {
-            "success": True,
-            "message": "Hesabınız başarıyla oluşturuldu.",
-            "token": token,
-            "user": user
-        }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Kayıt işlemi sırasında hata: {str(e)}")
+    token, _ = auth.create_session(user["id"], remember=False)
+    _set_session_cookie(response, token, None)
+    return {"success": True, "message": "Hesabınız başarıyla oluşturuldu.", "user": user}
+
 
 @app.post("/api/auth/login")
-async def login_user_endpoint(payload: LoginRequest):
-    """Kullanıcı adı/e-posta ve şifre ile giriş yapar ve güvenli oturum tokenı üretir."""
+async def login_user_endpoint(payload: LoginRequest, request: Request, response: Response):
+    """Kullanıcı adı/e-posta ve parola ile giriş yapar; oturumu HttpOnly çerezde başlatır."""
+    client_ip = request.client.host if request.client else "-"
     try:
-        user = auth.authenticate_user(payload.username, payload.password)
-        if not user:
-            raise HTTPException(status_code=401, detail="Kullanıcı adı / e-posta veya parola hatalı.")
-        token = auth.create_session(user["id"])
-        return {
-            "success": True,
-            "message": f"Hoş geldiniz, {user['full_name']}.",
-            "token": token,
-            "user": user
-        }
-    except HTTPException:
-        raise
+        user = auth.authenticate_user(payload.username, payload.password, client_ip)
+    except auth.LockedOut as e:
+        minutes = max(1, (e.seconds + 59) // 60)
+        raise HTTPException(status_code=429,
+                            detail=f"Çok sayıda hatalı giriş denemesi. Lütfen {minutes} dakika sonra tekrar deneyiniz.")
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Giriş hatası: {str(e)}")
+        raise HTTPException(status_code=403, detail=str(e))
+    if not user:
+        raise HTTPException(status_code=401, detail="Kullanıcı adı / e-posta veya parola hatalı.")
+
+    old = _request_token(request)
+    if old:
+        auth.delete_session(old)  # oturum sabitleme (session fixation) önlemi
+    token, lifetime = auth.create_session(user["id"], remember=payload.remember)
+    _set_session_cookie(response, token, lifetime if payload.remember else None)
+    return {"success": True, "message": f"Hoş geldiniz, {user['full_name']}.", "user": user}
+
 
 @app.post("/api/auth/logout")
-async def logout_user_endpoint(authorization: Optional[str] = Header(None)):
-    """Oturumu güvenli bir şekilde kapatır."""
-    if authorization:
-        token = authorization.replace("Bearer ", "").strip()
-        auth.delete_session(token)
+async def logout_user_endpoint(request: Request, response: Response):
+    """Oturumu sunucuda siler ve çerezi temizler."""
+    auth.delete_session(_request_token(request))
+    response.delete_cookie(SESSION_COOKIE, path="/", samesite="strict", secure=SECURE_COOKIE, httponly=True)
     return {"success": True, "message": "Başarıyla çıkış yapıldı."}
 
+
 @app.get("/api/auth/me")
-async def get_my_profile(authorization: Optional[str] = Header(None)):
-    """Aktif giriş yapmış hekimin profil bilgilerini döndürür."""
-    if not authorization:
-        raise HTTPException(status_code=401, detail="Oturum açılmamış.")
-    token = authorization.replace("Bearer ", "").strip()
-    user = auth.get_user_by_token(token)
-    if not user:
-        raise HTTPException(status_code=401, detail="Geçersiz veya süresi dolmuş oturum.")
-    return {"success": True, "user": user}
+async def get_my_profile(request: Request):
+    """Aktif oturumun kullanıcı bilgisini döndürür (oturum kontrolü ara katmanda yapılır)."""
+    return {"success": True, "user": request.state.user}
 
 @app.get("/api/status")
 async def get_system_status():
@@ -1085,10 +1121,10 @@ async def download_dataset_records(split: str):
 
 @app.post("/api/analyze")
 async def analyze_image(
+    request: Request,
     file: Optional[UploadFile] = File(None),
     sample_id: Optional[str] = Form(None),
     model_version: Optional[str] = Form("v2"),
-    authorization: Optional[str] = Header(None)
 ):
     """
     Ana Uçtan Uca Çıkarım (End-to-End Inference) Endpointi:
@@ -1102,10 +1138,7 @@ async def analyze_image(
     start_time = time.time()
     
     # Oturum açmış hekim bilgisi (varsa rapora eklenir)
-    current_doctor = None
-    if authorization:
-        token = authorization.replace("Bearer ", "").strip()
-        current_doctor = auth.get_user_by_token(token)
+    current_doctor = request.state.user
     
     # 1. Görüntüyü Oku
     raw_img = None
@@ -1372,6 +1405,20 @@ async def analyze_image(
 
 if __name__ == "__main__":
     import uvicorn
+    import threading
+    import webbrowser
+    import time
+
+    def open_browser():
+        time.sleep(2.0)
+        print("\n[+] Modeller ve Sunucu Tamamen Hazır! Tarayıcınız açılıyor: http://localhost:8000\n")
+        try:
+            webbrowser.open("http://localhost:8000")
+        except Exception:
+            pass
+
+    threading.Thread(target=open_browser, daemon=True).start()
+
     print("\n========================================================")
     print(" MediVision AI - Klinik Karar Destek Sistemi Sunucusu")
     print(" Yerel Adres: http://localhost:8000")

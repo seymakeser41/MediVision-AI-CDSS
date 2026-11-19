@@ -9,19 +9,17 @@ MediVision AI; derin öğrenme tabanlı bölütleme (YOLOv11-seg) ile görme-dil
 Klinik karar destek sistemlerinde hasta mahremiyeti ve tıbbi veri güvenliği esastır. Bu doğrultuda sisteme parola doğrulamalı, oturum yönetimli güvenli giriş ve kayıt paneli entegre edilmiştir.
 
 ### Güvenlik Mimarisi:
-* **Parola Şifreleme:** NIST standartlarına uygun **PBKDF2-HMAC-SHA256** (100.000 iterasyon) ve 128-bit rastgele kriptografik tuz (salt). Parolalar veritabanında asla düz metin (plain text) saklanmaz.
-* **Oturum Yönetimi:** 256-bit kriptografik rastgele session token'ları ile güvenli kimlik doğrulama.
-* **Veritabanı:** Yerel ve taşınabilir **SQLite** (`medivision_users.db`). Sistem ilk kez çalıştırıldığında tabloları ve varsayılan hesapları otomatik olarak oluşturur, harici veritabanı kurulumu gerektirmez.
+* **Sunucu tarafı yetkilendirme:** `/api/` altındaki tüm uç noktalar (analiz, örnek görüntüler, veri seti kayıtları, deney günlüğü) geçerli bir oturum olmadan **401** döndürür. Giriş paneli yalnızca arayüz değildir; kontrol sunucuda yapılır.
+* **Parola saklama:** **PBKDF2-HMAC-SHA256**, 600.000 iterasyon ve kullanıcıya özel 128-bit tuz. Eski (100.000 iterasyonlu) kayıtlar ilk başarılı girişte otomatik olarak güçlendirilir. Parolalar asla düz metin saklanmaz.
+* **Parola politikası:** En az 8 karakter, en az bir harf ve bir rakam; kullanıcı adını içeremez.
+* **Oturum yönetimi:** Rastgele 256-bit token, tarayıcıda **HttpOnly + SameSite=Strict** çerezde tutulur (JavaScript erişemez, başka sitelerden gönderilemez). Veritabanında yalnızca token'ın SHA-256 özeti saklanır. Oturum süresi 12 saat, "Beni hatırla" ile 7 gündür.
+* **Kaba kuvvet koruması:** Aynı hesap için 5 hatalı denemeden sonra 15 dakika kilitleme (IP başına ayrıca sınır).
+* **Varsayılan hesap yoktur:** Kodda sabit kullanıcı/parola bulunmaz; herkes **"Yeni Hekim Kaydı"** sekmesinden kendi parolasıyla hesap oluşturur. Eski sürümlerde herkese açık yazılmış demo parolalarını kullanan hesaplar başlangıçta otomatik olarak devre dışı bırakılır.
+* **Veritabanı:** Yerel **SQLite** (`medivision_users.db`, `.gitignore` ile depo dışında).
 
-### 📋 Hazır Değerlendirme & Jüri Giriş Hesapları
-Tez danışmanı hocamız ve jüri üyelerinin sistemi anında test edebilmesi için arayüzde tek tıkla otomatik giriş butonları ve hazır hesaplar tanımlanmıştır:
-
-| Hesap Türü | Kullanıcı Adı | Parola | Unvan / Görev |
-| :--- | :--- | :--- | :--- |
-| **Hekim Hesabı** | `hekim` | `medivision123` | Dr. Şeyma Keser (Radyoloji Uzmanı) |
-| **Tez Danışmanı / Jüri** | `hoca` | `hoca123` | Prof. Dr. Tez Danışmanı (Akademik Değerlendirme) |
-
-> 💡 **Yeni Hekim Kaydı:** Dileyen kullanıcılar arayüzdeki **"Yeni Hekim Kaydı"** sekmesinden kendi ad ve unvanlarıyla yeni hesap açabilir; kayıt oldukları şifre ile güvenli şekilde sisteme giriş yapabilirler.
+### Yayına alırken
+* HTTPS arkasında çalıştırırken `MEDIVISION_SECURE_COOKIE=1` ortam değişkenini ayarlayın (çerez yalnızca HTTPS üzerinden gönderilir).
+* Farklı bir adresten erişilecekse izin verilen kaynakları `MEDIVISION_ALLOWED_ORIGINS` ile belirtin (ör. `https://medivision.ornek.edu.tr`).
 
 ---
 
