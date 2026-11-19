@@ -21,8 +21,11 @@ TEST_IMG = Path(r"C:\Users\Seyma\Desktop\YOLO_DATASET_HAM\images\test")
 TEST_LBL = Path(r"C:\Users\Seyma\Desktop\YOLO_DATASET_HAM\labels\test")
 MODELLER = {
     "eski (maskeli görüntülerle eğitilmiş)": BASE / "runs/segment/Medikal_Vision/yolo_lezyon_seg-2/weights/best.pt",
-    "yeni (ham röntgenle eğitilmiş)": BASE / "runs/segment/Medikal_Vision/yolo_akciger_seg_ham/weights/best.pt",
 }
+_yeni = sorted(BASE.glob("runs/segment/Medikal_Vision/yolo_akciger_seg_ham*/weights/best.pt"),
+               key=lambda p: p.stat().st_mtime)
+if _yeni:
+    MODELLER["yeni (ham röntgenle eğitilmiş)"] = _yeni[-1]
 
 
 def gt_maske(lbl_path: Path, h: int, w: int) -> np.ndarray:

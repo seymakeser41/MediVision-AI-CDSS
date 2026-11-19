@@ -36,12 +36,20 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 #   1) Ham röntgenle eğitilmiş akciğer modeli (train_yolo_ham.py çıktısı)
 #   2) Ana dizindeki best.pt (Drive'dan indirilen)
 #   3) Eski model (akciğeri önceden ayrılmış görüntülerle eğitildiği için ham röntgende tüm görüntüyü maskeler)
+def _en_yeni_ham_yolo():
+    """yolo_akciger_seg_ham, yolo_akciger_seg_ham-2 ... arasından best.pt'si olan en yenisini döndürür."""
+    import glob
+    adaylar = glob.glob(os.path.join(BASE_DIR, "runs", "segment", "Medikal_Vision", "yolo_akciger_seg_ham*", "weights", "best.pt"))
+    return max(adaylar, key=os.path.getmtime) if adaylar else ""
+
+
 _YOLO_ADAYLAR = [
-    os.path.join(BASE_DIR, "runs", "segment", "Medikal_Vision", "yolo_akciger_seg_ham", "weights", "best.pt"),
+    _en_yeni_ham_yolo(),
     os.path.join(BASE_DIR, "best.pt"),
     os.path.join(BASE_DIR, "runs", "segment", "Medikal_Vision", "yolo_lezyon_seg-2", "weights", "best.pt"),
 ]
-YOLO_WEIGHTS_PATH = next((p for p in _YOLO_ADAYLAR if os.path.exists(p)), _YOLO_ADAYLAR[0])
+YOLO_WEIGHTS_PATH = next((p for p in _YOLO_ADAYLAR if p and os.path.exists(p)), _YOLO_ADAYLAR[-1])
+print(f"[YOLO] Kullanılan ağırlık: {YOLO_WEIGHTS_PATH}")
 VLM_WEIGHTS_PATH = os.path.join(BASE_DIR, "vlm_transformer_epoch_20.pth")
 VLM_V1_WEIGHTS_PATH = os.path.join(BASE_DIR, "vlm_rapor_model_epoch_20.pth")
 SOZLUK_PATH = os.path.join(BASE_DIR, "medikal_sozluk.json")
