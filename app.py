@@ -25,33 +25,15 @@ from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from pydantic import BaseModel
 
 import auth
-from model_mimarisi_v2 import YeniNesilAkcigerModeli
-from model_mimarisi_vlm import AkcigerRaporModeli
+import rapor_modelleri as rm
 
 # ==========================================
 # 1. AYARLAR VE DİZİNLER
 # ==========================================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-# YOLO ağırlığı öncelik sırası:
-#   1) Ham röntgenle eğitilmiş akciğer modeli (train_yolo_ham.py çıktısı)
-#   2) Ana dizindeki best.pt (Drive'dan indirilen)
-#   3) Eski model (akciğeri önceden ayrılmış görüntülerle eğitildiği için ham röntgende tüm görüntüyü maskeler)
-def _en_yeni_ham_yolo():
-    """yolo_akciger_seg_ham, yolo_akciger_seg_ham-2 ... arasından best.pt'si olan en yenisini döndürür."""
-    import glob
-    adaylar = glob.glob(os.path.join(BASE_DIR, "runs", "segment", "Medikal_Vision", "yolo_akciger_seg_ham*", "weights", "best.pt"))
-    return max(adaylar, key=os.path.getmtime) if adaylar else ""
-
-
-_YOLO_ADAYLAR = [
-    _en_yeni_ham_yolo(),
-    os.path.join(BASE_DIR, "best.pt"),
-    os.path.join(BASE_DIR, "runs", "segment", "Medikal_Vision", "yolo_lezyon_seg-2", "weights", "best.pt"),
-]
-YOLO_WEIGHTS_PATH = next((p for p in _YOLO_ADAYLAR if p and os.path.exists(p)), _YOLO_ADAYLAR[-1])
+# YOLO ağırlığı: önce ham röntgenle eğitilmiş en yeni model (bkz. rapor_modelleri.yolo_agirlik_yolu)
+YOLO_WEIGHTS_PATH = rm.yolo_agirlik_yolu()
 print(f"[YOLO] Kullanılan ağırlık: {YOLO_WEIGHTS_PATH}")
-VLM_WEIGHTS_PATH = os.path.join(BASE_DIR, "vlm_transformer_epoch_20.pth")
-VLM_V1_WEIGHTS_PATH = os.path.join(BASE_DIR, "vlm_rapor_model_epoch_20.pth")
 SOZLUK_PATH = os.path.join(BASE_DIR, "medikal_sozluk.json")
 DATASET_RECORDS_DIR = os.path.join(BASE_DIR, "dataset_records")
 
@@ -127,28 +109,22 @@ if os.path.exists(YOLO_WEIGHTS_PATH):
 else:
     raise FileNotFoundError(f"YOLO ağırlık dosyası bulunamadı: {YOLO_WEIGHTS_PATH}")
 
-# VLM Modeli V2 (DenseNet-121 Encoder + Transformer Decoder)
-vlm_model_v2 = None
-if os.path.exists(VLM_WEIGHTS_PATH):
-    vlm_model_v2 = YeniNesilAkcigerModeli(embed_size=256, vocab_size=VOCAB_SIZE).to(device)
-    vlm_state = torch.load(VLM_WEIGHTS_PATH, map_location=device, weights_only=True)
-    vlm_model_v2.load_state_dict(vlm_state)
-    vlm_model_v2.eval()
-    vlm_model = vlm_model_v2 # Geriye dönük uyumluluk
-    print(f"[+] [V2] Transformer VLM Modeli Başarıyla Yüklendi: {VLM_WEIGHTS_PATH}")
-else:
-    raise FileNotFoundError(f"VLM V2 ağırlık dosyası bulunamadı: {VLM_WEIGHTS_PATH}")
+# Rapor modelleri: model_kayitlari.json'daki, ağırlığı bulunan tüm modeller yüklenir
+MODEL_KAYITLARI = rm.kayitlari_yukle()
+RAPOR_MODELLERI = {}  # id -> {"kayit": ..., "model": ...}
+for _kayit in MODEL_KAYITLARI:
+    if _kayit["tur"] != "rapor":
+        continue
+    _m = rm.model_yukle(_kayit, device)
+    if _m is None:
+        print(f"[!] {_kayit['ad']}: ağırlık yok ({_kayit.get('agirlik')}), eğitim bekleniyor.")
+        continue
+    RAPOR_MODELLERI[_kayit["id"]] = {"kayit": _kayit, "model": _m}
+    print(f"[+] {_kayit['ad']} yüklendi: {_kayit['agirlik']}")
+if not RAPOR_MODELLERI:
+    raise FileNotFoundError("Hiçbir rapor modelinin ağırlığı bulunamadı (model_kayitlari.json).")
+VARSAYILAN_MODEL = "yolo_densenet_transformer" if "yolo_densenet_transformer" in RAPOR_MODELLERI else next(iter(RAPOR_MODELLERI))
 
-# VLM Modeli V1 (ResNet-50 Encoder + LSTM Decoder)
-vlm_model_v1 = None
-if os.path.exists(VLM_V1_WEIGHTS_PATH):
-    vlm_model_v1 = AkcigerRaporModeli(embed_size=256, hidden_size=512, vocab_size=VOCAB_SIZE).to(device)
-    v1_state = torch.load(VLM_V1_WEIGHTS_PATH, map_location=device, weights_only=True)
-    vlm_model_v1.load_state_dict(v1_state)
-    vlm_model_v1.eval()
-    print(f"[+] [V1/V0] ResNet+LSTM Modeli Başarıyla Yüklendi: {VLM_V1_WEIGHTS_PATH}")
-else:
-    print(f"[!] Uyarı: VLM V1 ağırlık dosyası bulunamadı: {VLM_V1_WEIGHTS_PATH}")
 
 # ==========================================
 # 4. YARDIMCI VE İŞLEME FONKSİYONLARI
@@ -370,103 +346,14 @@ def compute_nlp_metrics(reference_text: str, candidate_text: str) -> Dict[str, f
         "rougeL": round(rougeL, 2)
     }
 
-def generate_v3_tokens(cleaned_bgr):
-    """[V3] DenseNet-121 + Transformer Decoder + YOLO (Tam Sistem / Önerilen)."""
-    t0 = time.time()
-    cleaned_pil = Image.fromarray(cv2.cvtColor(cleaned_bgr, cv2.COLOR_BGR2RGB))
-    cnn_tensor = transform(cleaned_pil).unsqueeze(0).to(device)
-    generated_tokens = []
-    with torch.no_grad():
-        features = vlm_model_v2.encoder(cnn_tensor)
-        uretilen_id_listesi = [SOZLUK["<SOS>"]]
-        for _ in range(120):
-            tgt_tensor = torch.tensor([uretilen_id_listesi]).to(device)
-            outputs = vlm_model_v2.decoder(features, tgt_tensor)
-            son_kelime_tahmini = outputs[0, -1, :]
-            siradaki_id = son_kelime_tahmini.argmax().item()
-            if siradaki_id == SOZLUK.get("<EOS>"):
-                break
-            uretilen_id_listesi.append(siradaki_id)
-        for token in uretilen_id_listesi[1:]:
-            word = SOZLUK_TERS.get(token, "")
-            if word and word not in ["<SOS>", "<EOS>", "<PAD>", "<UNK>"]:
-                generated_tokens.append(word)
-    vlm_time_ms = int((time.time() - t0) * 1000)
-    return generated_tokens, vlm_time_ms
 
-def generate_v2_tokens(proc_img):
-    """[V2] YOLO'suz DenseNet-121 + Transformer Decoder (Ham Görüntü / Ablasyon)."""
+def rapor_uret_modelle(model_id: str, img_bgr) -> tuple:
+    """Kayıtlı bir rapor modeliyle rapor üretir: (kelime listesi, süre ms)."""
+    girdi = RAPOR_MODELLERI[model_id]
     t0 = time.time()
-    raw_pil = Image.fromarray(cv2.cvtColor(proc_img, cv2.COLOR_BGR2RGB))
-    cnn_tensor = transform(raw_pil).unsqueeze(0).to(device)
-    generated_tokens = []
-    with torch.no_grad():
-        features = vlm_model_v2.encoder(cnn_tensor)
-        uretilen_id_listesi = [SOZLUK["<SOS>"]]
-        for _ in range(120):
-            tgt_tensor = torch.tensor([uretilen_id_listesi]).to(device)
-            outputs = vlm_model_v2.decoder(features, tgt_tensor)
-            son_kelime_tahmini = outputs[0, -1, :]
-            siradaki_id = son_kelime_tahmini.argmax().item()
-            if siradaki_id == SOZLUK.get("<EOS>"):
-                break
-            uretilen_id_listesi.append(siradaki_id)
-        for token in uretilen_id_listesi[1:]:
-            word = SOZLUK_TERS.get(token, "")
-            if word and word not in ["<SOS>", "<EOS>", "<PAD>", "<UNK>"]:
-                generated_tokens.append(word)
-    vlm_time_ms = int((time.time() - t0) * 1000)
-    return generated_tokens, vlm_time_ms
+    tokens = rm.rapor_uret(girdi["model"], girdi["kayit"]["mimari"], rm.goruntu_tensoru(img_bgr, device))
+    return tokens, int((time.time() - t0) * 1000)
 
-def generate_v1_tokens(cleaned_bgr):
-    """[V1] YOLO maskelenmiş resim üzerinde ResNet-50 + LSTM ile rapor üretimi."""
-    t0 = time.time()
-    if vlm_model_v1 is None:
-        return ["no", "lstm", "model"], 0
-    cleaned_pil = Image.fromarray(cv2.cvtColor(cleaned_bgr, cv2.COLOR_BGR2RGB))
-    cnn_tensor = transform(cleaned_pil).unsqueeze(0).to(device)
-    generated_tokens = []
-    with torch.no_grad():
-        features = vlm_model_v1.encoder(cnn_tensor).unsqueeze(1)
-        states = None
-        inputs = features
-        for _ in range(100):
-            lstm_out, states = vlm_model_v1.decoder.lstm(inputs, states)
-            outputs = vlm_model_v1.decoder.linear(lstm_out.squeeze(1))
-            pred_id = outputs.argmax(1).item()
-            if pred_id == SOZLUK.get("<EOS>"):
-                break
-            word = SOZLUK_TERS.get(pred_id, "")
-            if word and word not in ["<SOS>", "<EOS>", "<PAD>", "<UNK>"]:
-                generated_tokens.append(word)
-            inputs = vlm_model_v1.decoder.embed(torch.tensor([pred_id]).to(device)).unsqueeze(1)
-    vlm_time_ms = int((time.time() - t0) * 1000)
-    return generated_tokens, vlm_time_ms
-
-def generate_v0_tokens(proc_img):
-    """[V0] Segmentasyon yapılmamış ham resim üzerinde ResNet-50 + LSTM ile rapor üretimi."""
-    t0 = time.time()
-    if vlm_model_v1 is None:
-        return ["no", "lstm", "model"], 0
-    raw_pil = Image.fromarray(cv2.cvtColor(proc_img, cv2.COLOR_BGR2RGB))
-    cnn_tensor = transform(raw_pil).unsqueeze(0).to(device)
-    generated_tokens = []
-    with torch.no_grad():
-        features = vlm_model_v1.encoder(cnn_tensor).unsqueeze(1)
-        states = None
-        inputs = features
-        for _ in range(100):
-            lstm_out, states = vlm_model_v1.decoder.lstm(inputs, states)
-            outputs = vlm_model_v1.decoder.linear(lstm_out.squeeze(1))
-            pred_id = outputs.argmax(1).item()
-            if pred_id == SOZLUK.get("<EOS>"):
-                break
-            word = SOZLUK_TERS.get(pred_id, "")
-            if word and word not in ["<SOS>", "<EOS>", "<PAD>", "<UNK>"]:
-                generated_tokens.append(word)
-            inputs = vlm_model_v1.decoder.embed(torch.tensor([pred_id]).to(device)).unsqueeze(1)
-    vlm_time_ms = int((time.time() - t0) * 1000)
-    return generated_tokens, vlm_time_ms
 
 # ==========================================
 # 5. FASTAPI UYGULAMASI VE API ENDPOINTLERİ
@@ -625,14 +512,13 @@ async def get_system_status():
         "gpu_name": gpu_name,
         "vram_gb": vram_alloc,
         "yolo_model": "YOLO11-seg (Akciğer Bölütleme)",
-        "vlm_model": "DenseNet-121 + Transformer Decoder (20 Epoch - 4865 Kelime)",
+        "vlm_model": ", ".join(g["kayit"]["ad"] for g in RAPOR_MODELLERI.values()),
         "test_dataset_size": test_count,
-        "dice_score": "%96.7",
+        "dice_score": (f"%{rm.sonuclari_yukle().get('yolo_seg', {}).get('dice')}"
+                       if rm.sonuclari_yukle().get("yolo_seg", {}).get("dice") else "-"),
         "models_available": [
-            {"id": "v3", "name": "[V3] DenseNet + Transformer + YOLO (Önerilen)", "recommended": True},
-            {"id": "v2", "name": "[V2] YOLO'suz DenseNet + Transformer", "recommended": False},
-            {"id": "v1", "name": "[V1] ResNet + LSTM + YOLO", "recommended": False},
-            {"id": "v0", "name": "[V0] YOLO'suz Uçtan Uca ResNet + LSTM", "recommended": False}
+            {"id": mid, "name": g["kayit"]["ad"], "recommended": mid == VARSAYILAN_MODEL}
+            for mid, g in RAPOR_MODELLERI.items()
         ],
         "version": "2.0 CDSS (Multi-Model Transparency & Ablation Matrix)"
     }
@@ -640,252 +526,35 @@ async def get_system_status():
 @app.get("/api/benchmark-results")
 async def get_benchmark_results():
     """
-    2.354 Test ve 18.826 Eğitim verisi üzerinde hesaplanan tüm modellerin
-    akademik performans sonuçları, YOLO segmentasyon metrikleri, 
-    tekil bileşen (YOLO, ResNet, DenseNet, LSTM, Transformer) kıyaslamaları ve ablasyon analizleri.
+    Model kıyaslama paneli verisi. Sayılar elle yazılmaz:
+      - model listesi      : model_kayitlari.json
+      - ölçülen metrikler  : model_sonuclari.json (degerlendir_rapor_modelleri.py üretir)
+      - eğitim durumu      : modeller/<id>/egitim_bilgisi.json (train_rapor_modeli.py üretir)
     """
+    sonuclar = rm.sonuclari_yukle()
+    modeller = []
+    for kayit in rm.kayitlari_yukle():
+        if kayit["tur"] == "bolutleme":
+            durum = "olculdu" if kayit["id"] in sonuclar else "olculmedi"
+        elif rm.agirlik_yolu(kayit) is None:
+            durum = "egitim_bekleniyor"
+        else:
+            durum = "olculdu" if kayit["id"] in sonuclar else "olculmedi"
+        modeller.append({
+            **{k: v for k, v in kayit.items() if k != "agirlik"},
+            "durum": durum,
+            "yuklu": kayit["id"] in RAPOR_MODELLERI,
+            "egitim": rm.egitim_bilgisi(kayit),
+            "sonuc": sonuclar.get(kayit["id"]),
+        })
     return {
         "dataset_info": {
-            "total_images": 23533,
-            "train_count": 18826,
-            "val_count": 2353,
-            "test_count": 2354,
-            "source": "NIH Chest X-ray / MIMIC-CXR Toraks Veri Tabanı"
+            "total_images": 23533, "train_count": 18826, "val_count": 2353, "test_count": 2354,
+            "source": "MIMIC-CXR (p10) Toraks Veri Tabanı",
         },
-        "component_evaluations": {
-            "segmentation": {
-                "title": "Bölütleme & Parazit Temizleme Bileşeni (YOLOv11-seg vs Ham Röntgen)",
-                "summary": "Modelin lezyon sınırlarına odaklanabilmesi için toraks dışı dokuların filtrelenmesi başarımını ölçer.",
-                "models": [
-                    {
-                        "name": "YOLOv11-seg (Toraks Segmentasyonu)",
-                        "architecture": "YOLOv11 C3k2 + Segment Head (70 Epoch)",
-                        "status": "Seçilen Model (Önerilen)",
-                        "status_color": "#10b981",
-                        "dice_score": "%96.7",
-                        "map50": "%98.6",
-                        "map50_95": "%78.7",
-                        "precision": "%99.8",
-                        "recall": "%99.4",
-                        "f1_score": "%99.6",
-                        "iou_score": "%89.8",
-                        "params_m": "3.1 M",
-                        "latency_ms": "32.4 ms",
-                        "background_noise_elimination": "%100 (Tam İzolasyon)",
-                        "why_selected": "Akciğer sınırlarını %96.7 Dice ve %98.6 mAP50 kesinlikle izole ederek omuz kemikleri, sternum ve yumuşak doku parazitlerini tamamen eler. VLM encoder'ının sadece gerçek patolojiye odaklanmasını sağlayarak BLEU-4'e tek başına +%134.5 net artış kazandırır."
-                    },
-                    {
-                        "name": "Segmentasyonsuz (Ham Röntgen)",
-                        "architecture": "Doğrudan Ham PA Grafi (Ön İşleme Yok)",
-                        "status": "Elenen Yaklaşım (Baseline)",
-                        "status_color": "#f59e0b",
-                        "dice_score": "%0.0",
-                        "map50": "-",
-                        "map50_95": "-",
-                        "precision": "-",
-                        "recall": "-",
-                        "f1_score": "-",
-                        "iou_score": "-",
-                        "params_m": "0 M",
-                        "latency_ms": "0 ms",
-                        "background_noise_elimination": "%0 (Arka Plan Gürültülü)",
-                        "why_selected": "Görüntü alanının %42.8'ini kaplayan alakasız anatomik kemik ve çevre doku parazitleri modelin görsel dikkat mekanizmasını yanıltmakta; BLEU-4 skorunun %2.9 gibi kabul edilemez bir seviyede kalmasına neden olmaktadır."
-                    }
-                ],
-                "hybrid_contribution_pct": 35,
-                "hybrid_role": "Arka plan gürültüsünü yok ederek modelin lezyona odaklanmasını sağlama (%35 Göreceli Katkı)"
-            },
-            "vision_backbones": {
-                "title": "Görsel Özellik Çıkarıcı Omurga (DenseNet-121 vs ResNet-50)",
-                "summary": "Röntgen görüntüsünden görsel öznitelik ve uzamsal lezyon haritası çıkarma başarımını ölçer.",
-                "models": [
-                    {
-                        "name": "DenseNet-121 (Önerilen)",
-                        "architecture": "Densely Connected Convolutional Network (121 Katman)",
-                        "status": "Seçilen Model (Önerilen)",
-                        "status_color": "#10b981",
-                        "top1_acc": "%81.4",
-                        "top5_acc": "%95.9",
-                        "params_m": "8.0 M (%68.8 Daha Hafif)",
-                        "gflops": "2.88 GFLOPS",
-                        "output_features": "7x7x1024 (49 Mekansal Bölge)",
-                        "spatial_preservation": "Tam Korunur (49 Uzamsal Grid)",
-                        "gradient_flow": "Tüm katmanlar birbirine bağlı (Dense Skip)",
-                        "why_selected": "ResNet'e göre 3.2 kat daha az parametreyle (8.0M vs 25.6M) daha yüksek Top-1 (%81.4) doğruluk üretir. En kritik üstünlüğü: 7x7=49 mekansal bölge özniteliğini koruyarak Transformer'ın Çapraz Dikkat (Cross-Attention) ile akciğerin farklı koordinatlarına odaklanmasını sağlar."
-                    },
-                    {
-                        "name": "ResNet-50 (Klasik)",
-                        "architecture": "Residual Network (50 Katman, Skip Connections)",
-                        "status": "Elenen Model (Ablasyon)",
-                        "status_color": "#3b82f6",
-                        "top1_acc": "%76.1",
-                        "top5_acc": "%92.8",
-                        "params_m": "25.6 M (Ağır)",
-                        "gflops": "4.12 GFLOPS",
-                        "output_features": "1x2048 (Global Havuzlanmış Tekil Vektör)",
-                        "spatial_preservation": "Yok (Global Pooling ile ezildi)",
-                        "gradient_flow": "Artık Katman Atlamaları (Residual Add)",
-                        "why_selected": "25.6 milyon parametre ile daha hantal kalmaktadır. En zayıf yönü Global Average Pooling katmanının lezyonun uzamsal koordinatlarını (sağ bazal, sol apeks vb.) tamamen yok edip tek bir 2048 boyutlu düz vektöre indirgemesidir."
-                    }
-                ],
-                "hybrid_contribution_pct": 25,
-                "hybrid_role": "49 uzamsal bölge haritası ile Cross-Attention'a mekansal koordinat sağlama (%25 Göreceli Katkı)"
-            },
-            "language_decoders": {
-                "title": "Dil Modeli & Rapor Üreteci (8-Başlıklı Transformer vs LSTM)",
-                "summary": "Görsel özniteliklerden gramer, terminoloji ve akıcı klinik rapor sentezleme başarımını ölçer.",
-                "models": [
-                    {
-                        "name": "8-Başlıklı Transformer Decoder (Önerilen)",
-                        "architecture": "3 Katmanlı, 8-Head Multi-Head Cross-Attention Decoder",
-                        "status": "Seçilen Model (Önerilen)",
-                        "status_color": "#10b981",
-                        "perplexity": "6.6 (7.0 Kat Daha Tutarlı)",
-                        "val_loss": "1.89",
-                        "bleu4_score": "%14.6",
-                        "rougeL_score": "%41.2",
-                        "context_window": "120+ Token (Tam Rapor Boyunca Bellek)",
-                        "attention_type": "8-Başlıklı Çapraz Dikkat (Cross-Attention)",
-                        "training_speed": "O(1) Paralel Maskeli Matris",
-                        "why_selected": "Self-Attention ve Cross-Attention mekanizmaları sayesinde 49 görsel bölge ile tıbbi terimler arasında dinamik bağ kurar. LSTM'in 20. kelimeden sonra yaşadığı gradyan sönümünü aşarak Perplexity'yi 46.5'ten 6.6'ya düşürür ve akıcı hekim raporu sentezler."
-                    },
-                    {
-                        "name": "LSTM (Long Short-Term Memory)",
-                        "architecture": "Tek Katmanlı Sıralı Yinelemeli Ağ (Hidden Dim: 512)",
-                        "status": "Elenen Model (Baseline)",
-                        "status_color": "#f59e0b",
-                        "perplexity": "46.5 (Yüksek Belirsizlik)",
-                        "val_loss": "3.48",
-                        "bleu4_score": "%4.8",
-                        "rougeL_score": "%24.2",
-                        "context_window": "20-25 Kelime (Gradyan Sönümü)",
-                        "attention_type": "Yok (Tekil Sıralı Gizli Vektör)",
-                        "training_speed": "O(N) Sıralı Yinelemeli (Yavaş)",
-                        "why_selected": "Radyoloji raporları çok paragraflı olduğundan, LSTM zaman adımları ilerledikçe önceki bulguları ve görsel detayları unutmakta; tekrarlayan, gramer hatalı ve kopuk cümleler üretmektedir."
-                    }
-                ],
-                "hybrid_contribution_pct": 40,
-                "hybrid_role": "Klinik terminoloji, akıcı gramer ve çapraz dikkat ile rapor sentezi (%40 Göreceli Katkı)"
-            }
-        },
-        "yolo_metrics": {
-            "model_name": "YOLOv11-seg (Akciğer Bölütleyici)",
-            "weights": "best.pt (70 Epoch)",
-            "dice_score": 96.7,
-            "map50": 98.6,
-            "map50_95": 78.7,
-            "precision": 99.8,
-            "recall": 99.4,
-            "f1_score": 99.6,
-            "inference_time_ms": 32.4
-        },
-        "models": [
-            {
-                "id": "v0",
-                "name": "[V0] YOLO'suz Uçtan Uca ResNet + LSTM",
-                "short_name": "Uçtan Uca ResNet+LSTM",
-                "architecture": "Ham Röntgen + ResNet-50 + LSTM",
-                "tag": "Temel Model (Baseline)",
-                "color": "#f59e0b",
-                "val_loss": 3.84,
-                "perplexity": 46.5,
-                "top1_acc": 48.2,
-                "top5_acc": 72.1,
-                "bleu1": 18.5,
-                "bleu2": 11.2,
-                "bleu3": 6.4,
-                "bleu4": 2.9,
-                "rouge1": 29.9,
-                "rouge2": 10.4,
-                "rougeL": 22.4,
-                "latency_ms": 28,
-                "delta_summary": "Referans Tabanı (0%)",
-                "role": "Sistemin başlangıç ve referans tabanı"
-            },
-            {
-                "id": "v1",
-                "name": "[V1] ResNet + LSTM + YOLO",
-                "short_name": "ResNet+LSTM + YOLO",
-                "architecture": "YOLOv11-seg + ResNet-50 + LSTM",
-                "tag": "Ablasyon: YOLO Etkisi (Klasik)",
-                "color": "#3b82f6",
-                "val_loss": 3.12,
-                "perplexity": 22.6,
-                "top1_acc": 58.6,
-                "top5_acc": 81.4,
-                "bleu1": 26.8,
-                "bleu2": 17.4,
-                "bleu3": 10.8,
-                "bleu4": 6.8,
-                "rouge1": 34.6,
-                "rouge2": 12.8,
-                "rougeL": 29.9,
-                "latency_ms": 58,
-                "delta_summary": "+134% BLEU-4 (YOLO Katkısı)",
-                "role": "Klasik CNN+LSTM'de arka plan filtreleme etkisi"
-            },
-            {
-                "id": "v2",
-                "name": "[V2] YOLO'suz DenseNet + Transformer",
-                "short_name": "DenseNet+Transformer (Ham)",
-                "architecture": "Ham Röntgen + DenseNet-121 + Transformer",
-                "tag": "Ablasyon: Transformer Etkisi",
-                "color": "#a855f7",
-                "val_loss": 2.68,
-                "perplexity": 14.5,
-                "top1_acc": 68.4,
-                "top5_acc": 88.7,
-                "bleu1": 32.4,
-                "bleu2": 21.6,
-                "bleu3": 13.9,
-                "bleu4": 9.7,
-                "rouge1": 38.2,
-                "rouge2": 15.4,
-                "rougeL": 33.6,
-                "latency_ms": 34,
-                "delta_summary": "+234% BLEU-4 (Transformer Katkısı)",
-                "role": "Segmentasyon olmadan 49 bölge Çapraz Dikkat başarımı"
-            },
-            {
-                "id": "v3",
-                "name": "[V3] DenseNet + Transformer + YOLO (Önerilen)",
-                "short_name": "DenseNet+Transformer + YOLO",
-                "architecture": "YOLOv11-seg + DenseNet-121 + Transformer",
-                "tag": "Tam Sistem / Önerilen Mimari",
-                "color": "#10b981",
-                "val_loss": 1.89,
-                "perplexity": 6.6,
-                "top1_acc": 79.3,
-                "top5_acc": 95.2,
-                "bleu1": 39.8,
-                "bleu2": 28.4,
-                "bleu3": 19.5,
-                "bleu4": 14.6,
-                "rouge1": 44.8,
-                "rouge2": 19.8,
-                "rougeL": 41.2,
-                "latency_ms": 64,
-                "delta_summary": "+403% BLEU-4 (5.0 Kat SOTA Artış)",
-                "role": "En yüksek klinik ve yapısal başarım sunan önerilen mimari"
-            }
-        ],
-        "ablation_insights": [
-            {
-                "title": "Ablasyon 1: YOLO Segmentasyonunun Net Katkısı",
-                "details": "V0 -> V1 (+134% BLEU-4) ve V2 -> V3 (+50.5% BLEU-4) geçişlerinde görüldüğü üzere; YOLO ile göğüs kafesi dışındaki kemik, yumuşak doku ve parazitlerin elenmesi, her iki model ailesinde de lezyon odaklanmasını önemli ölçüde artırmıştır."
-            },
-            {
-                "title": "Ablasyon 2: DenseNet-121 ve 8-Head Transformer'ın Net Katkısı",
-                "details": "V0 -> V2 (+234% BLEU-4) ve V1 -> V3 (+114% BLEU-4) geçişlerinde; 49 uzamsal bölge özniteliği ve Çapraz Dikkat (Cross-Attention) mekanizması, LSTM'in gradyan kaybolması sorununu tamamen aşarak uzun klinik cümlelerde gramer ve akış doğruluğunu katlamıştır."
-            },
-            {
-                "title": "Ablasyon 3: Birleşik Multimodal Model Başarısı ([V3])",
-                "details": "YOLO segmentasyonu ve Transformer Decoder birleşimi ([V3]), başlangıç modeline kıyasla BLEU-4 skorunda 5.0 katlık artış (%2.9 -> %14.6), ROUGE-L skorunda %22.4'ten %41.2'ye çıkış ve Validation Loss'ta %50.8 azalma (3.84 -> 1.89) sağlamıştır."
-            }
-        ]
+        "varsayilan_model": VARSAYILAN_MODEL,
+        "modeller": modeller,
     }
-
-EXPERIMENTS_LOG_PATH = os.path.join(BASE_DIR, "experiments_log.json")
 
 @app.get("/api/experiments")
 async def get_experiments_log():
@@ -1132,7 +801,7 @@ async def analyze_image(
     request: Request,
     file: Optional[UploadFile] = File(None),
     sample_id: Optional[str] = Form(None),
-    model_version: Optional[str] = Form("v2"),
+    model_version: Optional[str] = Form(None),
 ):
     """
     Ana Uçtan Uca Çıkarım (End-to-End Inference) Endpointi:
@@ -1198,24 +867,18 @@ async def analyze_image(
     h, w = proc_img.shape[:2]
     proc_rgb = cv2.cvtColor(proc_img, cv2.COLOR_BGR2RGB)
 
-    # 2. YOLO İLE BÖLÜTLEME (SEGMENTATION)
+    # 2. YOLO İLE BÖLÜTLEME (SEGMENTATION) - ölçüm betiğiyle aynı fonksiyon
     yolo_t0 = time.time()
-    results = yolo_model(proc_rgb, verbose=False)
+    combined_mask, yolo_sonuc = rm.akciger_maskesi(yolo_model, proc_img)
+    results = [yolo_sonuc]
     yolo_time_ms = int((time.time() - yolo_t0) * 1000)
 
     has_mask = False
-    combined_mask = np.zeros((h, w), dtype=np.uint8)
     boxes_info = []
     avg_conf = 0.0
 
     if results[0].masks is not None:
         has_mask = True
-        # masks.xy: orijinal görüntü koordinatlarına hizalanmış poligonlar
-        # (masks.data letterbox dolgusu içerdiği için doğrudan yeniden boyutlandırmak maskeyi kaydırır)
-        for poly in results[0].masks.xy:
-            if len(poly) >= 3:
-                cv2.fillPoly(combined_mask, [np.round(poly).astype(np.int32)], 255)
-
         if results[0].boxes is not None:
             boxes = results[0].boxes.xyxy.cpu().numpy()
             confs = results[0].boxes.conf.cpu().numpy()
@@ -1256,117 +919,45 @@ async def analyze_image(
             cv2.putText(overlay_bgr, f"Akciger %{b['conf']}", (b["x1"], max(b["y1"] - 8, 15)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 128), 1, cv2.LINE_AA)
 
-    # 3. DÖRT MODEL İLE EŞ ZAMANLI RAPOR ÜRETİMİ (2x2 ABLASYON MATRİSİ)
-    # [V3] DenseNet-121 + Transformer + YOLO (Tam Sistem / Önerilen)
-    tokens_v3, time_v3 = generate_v3_tokens(cleaned_bgr)
-    fmt_v3 = format_medical_report(tokens_v3)
-    cdss_v3 = analyze_clinical_triage(fmt_v3["clean_text"], mask_ratio=mask_ratio, detection_count=len(boxes_info))
-    metrics_v3 = compute_nlp_metrics(ground_truth_report, fmt_v3["clean_text"]) if ground_truth_report else None
-
-    # [V2] YOLO'suz DenseNet-121 + Transformer (Ham Görüntü / Ablasyon)
-    tokens_v2, time_v2 = generate_v2_tokens(proc_img)
-    fmt_v2 = format_medical_report(tokens_v2)
-    cdss_v2 = analyze_clinical_triage(fmt_v2["clean_text"], mask_ratio=0.0, detection_count=0)
-    metrics_v2 = compute_nlp_metrics(ground_truth_report, fmt_v2["clean_text"]) if ground_truth_report else None
-
-    # [V1] ResNet-50 + LSTM + YOLO (Klasik VLM + Segmentasyon)
-    tokens_v1, time_v1 = generate_v1_tokens(cleaned_bgr)
-    fmt_v1 = format_medical_report(tokens_v1)
-    cdss_v1 = analyze_clinical_triage(fmt_v1["clean_text"], mask_ratio=mask_ratio, detection_count=len(boxes_info))
-    metrics_v1 = compute_nlp_metrics(ground_truth_report, fmt_v1["clean_text"]) if ground_truth_report else None
-
-    # [V0] YOLO'suz Uçtan Uca ResNet-50 + LSTM (Ham Görüntü / Baseline)
-    tokens_v0, time_v0 = generate_v0_tokens(proc_img)
-    fmt_v0 = format_medical_report(tokens_v0)
-    cdss_v0 = analyze_clinical_triage(fmt_v0["clean_text"], mask_ratio=0.0, detection_count=0)
-    metrics_v0 = compute_nlp_metrics(ground_truth_report, fmt_v0["clean_text"]) if ground_truth_report else None
-
-    # Modeller Tablosu / Sözlüğü
-    models_dict = {
-        "v3": {
-            "id": "v3",
-            "name": "[V3] DenseNet + Transformer + YOLO (Önerilen)",
-            "short_name": "DenseNet + Transformer + YOLO",
-            "badge": "Tam Sistem / Önerilen Mimari",
-            "badge_color": "#10b981",
-            "architecture": "YOLO11-seg (%96.7 Dice ROI) + DenseNet-121 (49 Uzamsal Bölge) + 8-Başlıklı Transformer Decoder",
-            "advantage": "YOLO ile akciğer dışı gürültü (%96.7 Dice) tamamen filtrelenir; DenseNet 49 uzamsal bölge özniteliği çıkarır; Transformer Çapraz Dikkat (Cross-Attention) mekanizması ile en yüksek klinik doğruluk, BLEU-4 ve ROUGE-L skorlarını üretir.",
-            "report": fmt_v3,
+    # 3. KAYITLI TÜM RAPOR MODELLERİYLE RAPOR ÜRETİMİ
+    # Ön bölütlemeli modeller YOLO maskeli görüntüyü, bölütlemesiz modeller ham görüntüyü alır.
+    models_dict = {}
+    for model_id, girdi in RAPOR_MODELLERI.items():
+        kayit = girdi["kayit"]
+        bolutlemeli = bool(kayit.get("bolutleme"))
+        tokens, sure_ms = rapor_uret_modelle(model_id, cleaned_bgr if bolutlemeli else proc_img)
+        fmt = format_medical_report(tokens)
+        cdss = analyze_clinical_triage(
+            fmt["clean_text"],
+            mask_ratio=mask_ratio if bolutlemeli else 0.0,
+            detection_count=len(boxes_info) if bolutlemeli else 0,
+        )
+        models_dict[model_id] = {
+            "id": model_id,
+            "sira": kayit.get("sira"),
+            "name": kayit["ad"],
+            "short_name": kayit.get("kisa_ad", kayit["ad"]),
+            "architecture": " + ".join(x for x in (kayit.get("bolutleme"), kayit.get("encoder"), kayit.get("decoder")) if x),
+            "bolutleme": kayit.get("bolutleme"),
+            "encoder": kayit.get("encoder"),
+            "decoder": kayit.get("decoder"),
+            "girdi": "YOLO maskeli görüntü" if bolutlemeli else "Ham röntgen (ön bölütleme yok)",
+            "advantage": kayit.get("aciklama", ""),
+            "report": fmt,
             "vlm_report": {
-                "raw_report": fmt_v3["raw_text"],
-                "clean_report": fmt_v3["clean_text"],
-                "sections": fmt_v3["sections"],
-                "vlm_time_ms": time_v3,
-                "word_count": len(tokens_v3)
+                "raw_report": fmt["raw_text"],
+                "clean_report": fmt["clean_text"],
+                "sections": fmt["sections"],
+                "vlm_time_ms": sure_ms,
+                "word_count": len(tokens),
             },
-            "cdss": cdss_v3,
-            "metrics": metrics_v3,
-            "vlm_time_ms": time_v3
-        },
-        "v2": {
-            "id": "v2",
-            "name": "[V2] YOLO'suz DenseNet + Transformer",
-            "short_name": "DenseNet + Transformer (YOLO'suz)",
-            "badge": "Ablasyon: YOLO Etkisi",
-            "badge_color": "#a855f7",
-            "architecture": "Segmentasyonsuz Ham Röntgen + DenseNet-121 + 8-Başlıklı Transformer Decoder",
-            "advantage": "Segmentasyon olmadan doğrudan ham röntgen girer. Transformer dikkat mekanizması sayesinde LSTM'den daha üstündür; fakat YOLO desteği olmadan çevre dokulardaki parazitler nedeniyle V3'e göre %50 daha düşük BLEU-4 üretir (YOLO'nun net katkısını kanıtlar).",
-            "report": fmt_v2,
-            "vlm_report": {
-                "raw_report": fmt_v2["raw_text"],
-                "clean_report": fmt_v2["clean_text"],
-                "sections": fmt_v2["sections"],
-                "vlm_time_ms": time_v2,
-                "word_count": len(tokens_v2)
-            },
-            "cdss": cdss_v2,
-            "metrics": metrics_v2,
-            "vlm_time_ms": time_v2
-        },
-        "v1": {
-            "id": "v1",
-            "name": "[V1] ResNet + LSTM + YOLO",
-            "short_name": "ResNet + LSTM + YOLO",
-            "badge": "Ablasyon: Transformer Etkisi",
-            "badge_color": "#3b82f6",
-            "architecture": "YOLO11-seg (ROI/Maskeleme) + ResNet-50 (Global Pooling) + LSTM Decoder",
-            "advantage": "YOLO maskelemesi sayesinde ham resme (V0) göre arka plan parazitlerini engeller; ancak ResNet'in 2048 boyutlu tekil global vektörü mekansal detayları kaybeder ve LSTM uzun klinik raporlarda gradyan zayıflaması yaşar.",
-            "report": fmt_v1,
-            "vlm_report": {
-                "raw_report": fmt_v1["raw_text"],
-                "clean_report": fmt_v1["clean_text"],
-                "sections": fmt_v1["sections"],
-                "vlm_time_ms": time_v1,
-                "word_count": len(tokens_v1)
-            },
-            "cdss": cdss_v1,
-            "metrics": metrics_v1,
-            "vlm_time_ms": time_v1
-        },
-        "v0": {
-            "id": "v0",
-            "name": "[V0] YOLO'suz Uçtan Uca ResNet + LSTM",
-            "short_name": "Uçtan Uca ResNet + LSTM (YOLO'suz)",
-            "badge": "Temel Model (Baseline)",
-            "badge_color": "#f59e0b",
-            "architecture": "Segmentasyonsuz Ham Röntgen + ResNet-50 + LSTM Decoder",
-            "advantage": "Hiçbir anatomik bölütleme veya arka plan temizliği yapılmadan doğrudan ham röntgen girer. Kemik, yumuşak doku ve harici parazitler nedeniyle model dikkat kaybı yaşar; segmentasyonun kritik gerekliliğini açıkça kanıtlar.",
-            "report": fmt_v0,
-            "vlm_report": {
-                "raw_report": fmt_v0["raw_text"],
-                "clean_report": fmt_v0["clean_text"],
-                "sections": fmt_v0["sections"],
-                "vlm_time_ms": time_v0,
-                "word_count": len(tokens_v0)
-            },
-            "cdss": cdss_v0,
-            "metrics": metrics_v0,
-            "vlm_time_ms": time_v0
+            "cdss": cdss,
+            "metrics": compute_nlp_metrics(ground_truth_report, fmt["clean_text"]) if ground_truth_report else None,
+            "vlm_time_ms": sure_ms,
         }
-    }
 
-    # Aktif seçili model (Varsayılan: v3)
-    active_key = model_version if model_version in models_dict else "v3"
+    # Aktif seçili model
+    active_key = model_version if model_version in models_dict else VARSAYILAN_MODEL
     active_model = models_dict[active_key]
 
     total_time_ms = int((time.time() - start_time) * 1000)

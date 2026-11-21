@@ -7,70 +7,15 @@ document.addEventListener("DOMContentLoaded", () => {
     // ==========================================
     // 1. MODEL TANIMLARI VE BİLGİ KARTLARI KONFİGÜRASYONU
     // ==========================================
-    const MODEL_CONFIGS = {
-        v3: {
-            id: "v3",
-            name: "[V3] DenseNet + Transformer + YOLO (Tam Sistem / Önerilen)",
-            badge: "Tam Sistem / Önerilen Mimari",
-            badgeClass: "badge-v3",
-            tag: "49 Mekansal Bölge & Çapraz Dikkat",
-            title: "YOLO11-seg + DenseNet-121 + Transformer Decoder",
-            desc: "YOLOv11 ile %96.7 Dice kesinlikli akciğer izolasyonu yapılır. DenseNet-121 omurgası 49 uzamsal bölge özniteliği çıkarır; 8 başlıklı Transformer Çapraz Dikkat (Cross-Attention) mekanizması ile en yüksek klinik doğruluk, BLEU-4 ve ROUGE-L skorlarını üretir.",
-            pills: [
-                { icon: "shield-check", text: "%96.7 Dice ROI" },
-                { icon: "zap", text: "Cross-Attention" },
-                { icon: "award", text: "En Yüksek BLEU-4 (%14.6)" }
-            ]
-        },
-        v2: {
-            id: "v2",
-            name: "[V2] YOLO'suz DenseNet + Transformer",
-            badge: "Ablasyon: YOLO Etkisi",
-            badgeClass: "badge-v2",
-            tag: "Ham Röntgen Girişi & Çapraz Dikkat",
-            title: "Ham Röntgen + DenseNet-121 + Transformer Decoder",
-            desc: "Segmentasyon olmadan doğrudan ham röntgen girer. Transformer dikkat mekanizması sayesinde LSTM'den daha üstündür; fakat YOLO desteği olmadan çevre dokulardaki parazitler nedeniyle V3'e göre %50 daha düşük BLEU-4 üretir (YOLO'nun net katkısını kanıtlar).",
-            pills: [
-                { icon: "alert-triangle", text: "YOLO Devre Dışı" },
-                { icon: "zap", text: "Cross-Attention" },
-                { icon: "trending-up", text: "%9.7 BLEU-4" }
-            ]
-        },
-        v1: {
-            id: "v1",
-            name: "[V1] ResNet + LSTM + YOLO",
-            badge: "Ablasyon: Transformer Etkisi",
-            badgeClass: "badge-v1",
-            tag: "Global Havuzlama & LSTM Sıralı Çözümleme",
-            title: "YOLO11-seg + ResNet-50 + LSTM Decoder",
-            desc: "YOLO maskelemesi sayesinde ham resme (V0) göre arka plan parazitlerini engeller. Ancak ResNet'in 2048 boyutlu tekil global vektörü mekansal detayları kaybeder ve LSTM uzun klinik raporlarda gradyan zayıflaması yaşar.",
-            pills: [
-                { icon: "shield-check", text: "YOLO Korumalı" },
-                { icon: "clock", text: "Hızlı LSTM" },
-                { icon: "bar-chart-2", text: "%6.8 BLEU-4" }
-            ]
-        },
-        v0: {
-            id: "v0",
-            name: "[V0] YOLO'suz Uçtan Uca ResNet + LSTM",
-            badge: "Temel Model (Baseline)",
-            badgeClass: "badge-v0",
-            tag: "Segmentasyonsuz Ham Röntgen Girişi",
-            title: "Ham Röntgen + ResNet-50 + LSTM Decoder",
-            desc: "Hiçbir anatomik bölütleme veya arka plan temizliği yapılmadan doğrudan ham röntgen girer. Kemik, yumuşak doku ve parazitler nedeniyle model dikkat kaybı yaşar; segmentasyonun klinik rapordaki kritik gerekliliğini açıkça kanıtlar.",
-            pills: [
-                { icon: "alert-triangle", text: "YOLO Devre Dışı" },
-                { icon: "eye-off", text: "Gürültülü Ham Doku" },
-                { icon: "bar-chart-2", text: "%2.9 BLEU-4 (Baseline)" }
-            ]
-        }
-    };
+    // Model listesi sunucudan (/api/benchmark-results) yüklenir; kaynak: model_kayitlari.json
+    let MODEL_CONFIGS = {};
 
     // ==========================================
     // 2. STATE VE DEĞİŞKENLER
     // ==========================================
     const state = {
-        selectedModel: "v3", // v3 | v2 | v1 | v0
+        selectedModel: null, // model_kayitlari.json id'si
+        benchmark: null,
         currentMode: "split", // split | overlay | cleaned | raw
         activeCaseId: null,
         isAnalyzing: false,
@@ -298,7 +243,20 @@ document.addEventListener("DOMContentLoaded", () => {
         uppFullName: document.getElementById("uppFullName"),
         uppRole: document.getElementById("uppRole"),
         uppEmail: document.getElementById("uppEmail"),
-        btnHeaderLogout: document.getElementById("btnHeaderLogout")
+        btnHeaderLogout: document.getElementById("btnHeaderLogout"),
+
+        // Ön bölütleme durumu ve dinamik kıyaslama paneli
+        noSegNotice: document.getElementById("noSegNotice"),
+        noSegNoticeText: document.getElementById("noSegNoticeText"),
+        segMetricsGrid: document.getElementById("segMetricsGrid"),
+        benchKpiGrid: document.getElementById("benchKpiGrid"),
+        benchSegTable: document.getElementById("benchSegTable"),
+        benchReportTable: document.getElementById("benchReportTable"),
+        benchNote: document.getElementById("benchNote"),
+        benchAblationGrid: document.getElementById("benchAblationGrid"),
+        benchChartArea: document.getElementById("benchChartArea"),
+        benchFooterText: document.getElementById("benchFooterText"),
+        benchFooterBadge: document.getElementById("benchFooterBadge")
     };
 
     // ==========================================
@@ -309,7 +267,6 @@ document.addEventListener("DOMContentLoaded", () => {
     async function initSystem() {
         setupEventListeners();
         setupSplitSlider();
-        updateModelInfoCard(state.selectedModel);
         setupAuthSystem();
         const isAuthenticated = await checkAuthStatus();
         if (isAuthenticated) {
@@ -322,6 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Sunucudaki tüm veriler oturum gerektirir; yalnızca giriş yapıldıktan sonra yüklenir
     async function loadProtectedData() {
         await checkSystemStatus();
+        await loadModelRegistry();
         if (!state.analysisData) {
             await loadSampleCases();
         }
@@ -646,23 +604,312 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Dinamik Bilgi Kartını Güncelle
     function updateModelInfoCard(modelId) {
-        const config = MODEL_CONFIGS[modelId] || MODEL_CONFIGS.v3;
-        
+        const config = MODEL_CONFIGS[modelId];
+        if (!config) return;
+
         if (elements.micBadge) {
             elements.micBadge.className = `mic-badge ${config.badgeClass}`;
-            const iconName = modelId === 'v3' ? 'sparkles' : (modelId === 'v2' ? 'cpu' : (modelId === 'v1' ? 'layers' : 'alert-circle'));
-            elements.micBadge.innerHTML = `<i data-lucide="${iconName}"></i> ${config.badge}`;
+            elements.micBadge.innerHTML = `<i data-lucide="${config.icon}"></i> ${escapeHtml(config.badge)}`;
         }
         if (elements.micTag) elements.micTag.textContent = config.tag;
         if (elements.micTitle) elements.micTitle.textContent = config.title;
         if (elements.micDesc) elements.micDesc.textContent = config.desc;
 
         if (elements.micPillsRow) {
-            elements.micPillsRow.innerHTML = config.pills.map(p => 
-                `<span class="mic-pill"><i data-lucide="${p.icon}"></i> ${p.text}</span>`
+            elements.micPillsRow.innerHTML = config.pills.map(p =>
+                `<span class="mic-pill"><i data-lucide="${p.icon}"></i> ${escapeHtml(p.text)}</span>`
             ).join("");
         }
 
+        if (window.lucide) lucide.createIcons();
+    }
+
+    // ==========================================
+    // MODEL KAYDI VE ÖLÇÜLMÜŞ KIYASLAMA PANELİ
+    // Kaynak: /api/benchmark-results  (model_kayitlari.json + model_sonuclari.json)
+    // ==========================================
+    function escapeHtml(v) {
+        return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    const fmtPct = v => (v === null || v === undefined) ? "-" : `%${Number(v).toFixed(2)}`;
+    const fmtNum = (v, d = 1) => (v === null || v === undefined) ? "-" : Number(v).toFixed(d);
+
+    function buildModelConfig(m) {
+        const r = m.sonuc || {};
+        const seg = !!m.bolutleme;
+        const pills = [
+            seg ? { icon: "scan", text: `${m.bolutleme} ön bölütleme` } : { icon: "image", text: "Ön bölütleme yok (ham röntgen)" },
+            { icon: "cpu", text: [m.encoder, m.decoder].filter(Boolean).join(" + ") }
+        ];
+        if (m.durum === "egitim_bekleniyor") pills.push({ icon: "hourglass", text: "Eğitim bekleniyor" });
+        else if (r.bleu4 !== undefined) pills.push({ icon: "bar-chart-2", text: `BLEU-4 ${fmtPct(r.bleu4)} · ROUGE-L ${fmtPct(r.rougeL)}` });
+        else pills.push({ icon: "alert-circle", text: "Henüz ölçülmedi" });
+        return {
+            id: m.id,
+            sira: m.sira,
+            yuklu: m.yuklu,
+            durum: m.durum,
+            bolutleme: m.bolutleme,
+            name: `${m.sira}. ${m.ad}`,
+            badge: seg ? "Ön Bölütlemeli" : "Ön Bölütlemesiz",
+            badgeClass: seg ? "badge-v3" : "badge-v0",
+            icon: seg ? "scan" : "image",
+            tag: `Eğitim girdisi: ${m.egitim_girdisi === "maskeli" ? "akciğeri ayrılmış görüntü" : "ham röntgen"}`,
+            title: m.ad,
+            desc: m.aciklama || "",
+            pills
+        };
+    }
+
+    async function loadModelRegistry() {
+        try {
+            const res = await fetch("/api/benchmark-results");
+            if (!res.ok) return;
+            const data = await res.json();
+            state.benchmark = data;
+
+            MODEL_CONFIGS = {};
+            data.modeller.filter(m => m.tur === "rapor").forEach(m => { MODEL_CONFIGS[m.id] = buildModelConfig(m); });
+
+            if (!state.selectedModel || !MODEL_CONFIGS[state.selectedModel] || !MODEL_CONFIGS[state.selectedModel].yuklu) {
+                state.selectedModel = data.varsayilan_model;
+            }
+            fillModelDropdown();
+            updateModelInfoCard(state.selectedModel);
+            renderBenchmark(data);
+        } catch (err) {
+            console.warn("Model kaydı yüklenemedi:", err);
+        }
+    }
+
+    function fillModelDropdown() {
+        const dd = elements.modelSelectDropdown;
+        if (!dd) return;
+        dd.innerHTML = Object.values(MODEL_CONFIGS).sort((a, b) => a.sira - b.sira).map(c => {
+            const ek = c.yuklu ? "" : " (eğitim bekleniyor)";
+            return `<option value="${escapeHtml(c.id)}" ${c.yuklu ? "" : "disabled"} ${c.id === state.selectedModel ? "selected" : ""}>${escapeHtml(c.name + ek)}</option>`;
+        }).join("");
+    }
+
+    function selectModel(modelId) {
+        if (!MODEL_CONFIGS[modelId] || !MODEL_CONFIGS[modelId].yuklu) return;
+        state.selectedModel = modelId;
+        if (elements.modelSelectDropdown) elements.modelSelectDropdown.value = modelId;
+        updateModelInfoCard(modelId);
+        if (state.analysisData) renderActiveModel(modelId, state.analysisData);
+    }
+
+    // Seçili model ön bölütleme kullanmıyorsa YOLO bölümünü "kullanılmıyor" olarak işaretle
+    function applySegmentationState(modelData) {
+        const segVar = !!(modelData && modelData.bolutleme);
+        if (elements.noSegNotice) {
+            elements.noSegNotice.style.display = segVar ? "none" : "flex";
+            if (!segVar && elements.noSegNoticeText) {
+                elements.noSegNoticeText.textContent =
+                    `${modelData.name || "Seçili model"} ön bölütleme kullanmaz; raporu ham röntgenden üretir. ` +
+                    "YOLO görüntüleri ve metrikleri yalnızca karşılaştırma için gösterilmektedir.";
+            }
+        }
+        [elements.yoloDiceBadgeCard, elements.segMetricsGrid].forEach(el => {
+            if (el) el.classList.toggle("is-unused", !segVar);
+        });
+    }
+
+    function renderBenchmark(data) {
+        const modeller = data.modeller || [];
+        const seg = modeller.find(m => m.tur === "bolutleme");
+        const rapor = modeller.filter(m => m.tur === "rapor").sort((a, b) => a.sira - b.sira);
+        const olculen = rapor.filter(m => m.sonuc && m.sonuc.bleu4 !== undefined);
+
+        // ---- 1. Bölütleme tablosu
+        if (elements.benchSegTable && seg) {
+            const r = seg.sonuc || {};
+            const eski = r.eski_model;
+            elements.benchSegTable.innerHTML = `
+                <thead><tr>
+                    <th>#</th><th>Model</th><th>Eğitim Girdisi</th><th>Dice</th><th>IoU</th><th>Precision</th>
+                    <th>Recall</th><th>mAP50</th><th>mAP50-95</th><th>Ort. Maske Alanı</th><th>Epoch</th><th>Test Görüntüsü</th>
+                </tr></thead>
+                <tbody>
+                    <tr class="row-v3-recommended">
+                        <td>${seg.sira}</td>
+                        <td><div class="model-cell"><strong>${escapeHtml(seg.ad)}</strong><span class="model-cell-sub">${escapeHtml(seg.aciklama || "")}</span></div></td>
+                        <td>Ham röntgen</td>
+                        <td><strong class="text-success">${fmtPct(r.dice)}</strong></td>
+                        <td>${fmtPct(r.iou)}</td><td>${fmtPct(r.precision)}</td><td>${fmtPct(r.recall)}</td>
+                        <td>${fmtPct(r.map50)}</td><td>${fmtPct(r.map50_95)}</td><td>${fmtPct(r.maske_orani)}</td>
+                        <td>${r.epoch ? `${r.epoch} / ${r.epoch_toplam}` : "-"}</td>
+                        <td>${r.goruntu_sayisi ?? "-"}</td>
+                    </tr>
+                    ${eski ? `<tr class="bench-row-muted">
+                        <td>-</td>
+                        <td><div class="model-cell"><strong>Eski YOLO11-seg (hatalı veri)</strong><span class="model-cell-sub">Akciğeri önceden ayrılmış görüntülerle eğitilmişti; ham röntgende tüm görüntüyü maskeliyordu.</span></div></td>
+                        <td>Maskeli görüntü</td><td>${fmtPct(eski.dice)}</td><td>${fmtPct(eski.iou)}</td>
+                        <td>-</td><td>-</td><td>-</td><td>-</td><td>${fmtPct(eski.maske_orani)}</td><td>-</td><td>${r.goruntu_sayisi ?? "-"}</td>
+                    </tr>` : ""}
+                </tbody>`;
+        }
+
+        // ---- 2. Rapor modelleri tablosu (her metrikte en iyi değer vurgulanır)
+        const metrikler = [
+            ["bleu1", "BLEU-1"], ["bleu2", "BLEU-2"], ["bleu3", "BLEU-3"], ["bleu4", "BLEU-4"],
+            ["rouge1", "ROUGE-1"], ["rouge2", "ROUGE-2"], ["rougeL", "ROUGE-L"], ["meteor", "METEOR"],
+            ["benzersiz_rapor_orani", "Benzersiz Rapor"]
+        ];
+        const enIyi = {};
+        metrikler.forEach(([k]) => {
+            const vals = olculen.map(m => m.sonuc[k]).filter(v => v !== null && v !== undefined);
+            enIyi[k] = vals.length ? Math.max(...vals) : null;
+        });
+        const durumHucresi = m => {
+            if (m.durum === "egitim_bekleniyor") {
+                return `<span class="bench-status wait"><i data-lucide="hourglass"></i> Eğitim bekleniyor</span>
+                        <code class="bench-cmd">python train_rapor_modeli.py --model ${escapeHtml(m.id)}</code>`;
+            }
+            if (!m.sonuc) {
+                return `<span class="bench-status warn"><i data-lucide="alert-circle"></i> Ölçülmedi</span>
+                        <code class="bench-cmd">python degerlendir_rapor_modelleri.py --model ${escapeHtml(m.id)}</code>`;
+            }
+            const ep = m.sonuc.epoch ? ` · ${m.sonuc.epoch}/${m.sonuc.epoch_toplam} epoch` : "";
+            return `<span class="bench-status ok"><i data-lucide="check"></i> ${m.sonuc.goruntu_sayisi} görüntü${ep}</span>`;
+        };
+        if (elements.benchReportTable) {
+            elements.benchReportTable.innerHTML = `
+                <thead><tr>
+                    <th>#</th><th>Model</th><th>Ön Bölütleme</th><th>Encoder</th><th>Decoder</th>
+                    ${metrikler.map(([, ad]) => `<th>${ad}</th>`).join("")}
+                    <th>Ort. Uzunluk (kelime)</th><th>Süre (ms)</th><th>Durum</th><th>İşlem</th>
+                </tr></thead>
+                <tbody>
+                ${rapor.map(m => {
+                    const r = m.sonuc || {};
+                    const hucre = ([k]) => {
+                        const v = r[k];
+                        const best = enIyi[k] !== null && v === enIyi[k] && olculen.length > 1;
+                        return `<td>${best ? `<strong class="text-success">${fmtPct(v)}</strong>` : fmtPct(v)}</td>`;
+                    };
+                    const sure = r.ort_sure_ms !== undefined ? fmtNum((r.ort_sure_ms || 0) + (r.yolo_sure_ms || 0), 0) : "-";
+                    return `<tr class="${m.id === data.varsayilan_model ? "row-v3-recommended" : ""} ${m.durum === "egitim_bekleniyor" ? "bench-row-muted" : ""}">
+                        <td>${m.sira}</td>
+                        <td><div class="model-cell"><strong>${escapeHtml(m.ad)}</strong><span class="model-cell-sub">${escapeHtml(m.aciklama || "")}</span></div></td>
+                        <td>${m.bolutleme ? `<span class="pill-check"><i data-lucide="check"></i> ${escapeHtml(m.bolutleme)}</span>` : `<span class="pill-cross"><i data-lucide="x"></i> Yok (ham röntgen)</span>`}</td>
+                        <td>${escapeHtml(m.encoder || "-")}</td><td>${escapeHtml(m.decoder || "-")}</td>
+                        ${metrikler.map(hucre).join("")}
+                        <td>${r.ort_uzunluk !== undefined ? `${fmtNum(r.ort_uzunluk)} <span class="model-cell-sub">ref: ${fmtNum(r.ref_ort_uzunluk)}</span>` : "-"}</td>
+                        <td>${sure}</td>
+                        <td>${durumHucresi(m)}</td>
+                        <td>${m.yuklu ? `<button class="btn btn-outline btn-xs btn-switch-model" data-model="${escapeHtml(m.id)}">Bu modeli seç</button>` : "-"}</td>
+                    </tr>`;
+                }).join("")}
+                </tbody>`;
+        }
+
+        // ---- 3. Açıklama notu
+        if (elements.benchNote) {
+            const eksik = olculen.filter(m => m.sonuc.goruntu_sayisi < data.dataset_info.test_count);
+            const meteorYok = olculen.length && olculen.every(m => m.sonuc.meteor === null || m.sonuc.meteor === undefined);
+            elements.benchNote.innerHTML = [
+                `Tüm değerler <code>degerlendir_rapor_modelleri.py</code> ile ${data.dataset_info.test_count.toLocaleString("tr-TR")} görüntülük test setinde, web uygulamasıyla aynı akışla (ham röntgen → [YOLO] → rapor modeli) ölçülür. BLEU corpus düzeyinde, ROUGE F1 ortalaması olarak hesaplanır.`,
+                "<b>Benzersiz Rapor</b>: test setindeki farklı rapor sayısının görüntü sayısına oranı. Düşük değer, modelin görüntüden bağımsız kalıp rapor ürettiğini gösterir.",
+                eksik.length ? `<span class="text-warning">Uyarı: ${eksik.map(m => escapeHtml(m.ad)).join(", ")} yalnızca ${eksik.map(m => m.sonuc.goruntu_sayisi).join("/")} görüntüde ölçülmüş (deneme ölçümü); tam test seti için betiği --limit olmadan çalıştırın.</span>` : "",
+                meteorYok ? "METEOR için bir kez <code>python -m nltk.downloader wordnet omw-1.4</code> çalıştırıp ölçümü yenileyin." : ""
+            ].filter(Boolean).map(t => `<span class="bench-note-line">${t}</span>`).join("");
+        }
+
+        // ---- 4. Özet kartları
+        if (elements.benchKpiGrid) {
+            const enIyiModel = k => olculen.length ? olculen.reduce((a, b) => (b.sonuc[k] > a.sonuc[k] ? b : a)) : null;
+            const b4 = enIyiModel("bleu4"), rl = enIyiModel("rougeL");
+            const sr = seg && seg.sonuc ? seg.sonuc : {};
+            const bekleyen = rapor.filter(m => m.durum === "egitim_bekleniyor").length;
+            const kart = (icon, label, val, sub, vurgu) => `
+                <div class="b-kpi-card ${vurgu ? "highlight-kpi" : ""}">
+                    <div class="b-kpi-icon"><i data-lucide="${icon}"></i></div>
+                    <div class="b-kpi-info">
+                        <span class="b-kpi-label">${label}</span>
+                        <div class="b-kpi-val-row"><span class="b-kpi-val">${val}</span></div>
+                        <span class="b-kpi-sub">${sub}</span>
+                    </div>
+                </div>`;
+            elements.benchKpiGrid.innerHTML =
+                kart("award", "En Yüksek BLEU-4", b4 ? fmtPct(b4.sonuc.bleu4) : "-", b4 ? escapeHtml(b4.ad) : "Henüz ölçüm yok", true) +
+                kart("file-text", "En Yüksek ROUGE-L", rl ? fmtPct(rl.sonuc.rougeL) : "-", rl ? escapeHtml(rl.ad) : "Henüz ölçüm yok") +
+                kart("scan", "YOLO11-seg Akciğer Bölütleme", `${fmtPct(sr.dice)} Dice`, `IoU ${fmtPct(sr.iou)} · mAP50 ${fmtPct(sr.map50)}`) +
+                kart("list-checks", "Ölçülen Rapor Modeli", `${olculen.length} / ${rapor.length}`,
+                     bekleyen ? `${bekleyen} model eğitim bekliyor` : "Tüm modeller hazır");
+        }
+
+        // ---- 5. Ablasyon: yalnızca tek bir bileşeni farklı olan model çiftleri karşılaştırılır
+        if (elements.benchAblationGrid) {
+            const ciftler = [];
+            rapor.forEach(a => rapor.forEach(b => {
+                if (a === b) return;
+                const ayniMimari = a.encoder === b.encoder && a.decoder === b.decoder;
+                const ayniSeg = (a.bolutleme || null) === (b.bolutleme || null);
+                if (ayniMimari && !a.bolutleme && b.bolutleme) {
+                    ciftler.push({ tip: "YOLO ön bölütlemesinin katkısı", icon: "scissors", baz: a, yeni: b, alt: `${a.encoder} + ${a.decoder}` });
+                } else if (ayniSeg && !ayniMimari && a.sira < b.sira) {
+                    ciftler.push({ tip: "Mimari (encoder + decoder) katkısı", icon: "cpu", baz: a, yeni: b,
+                                   alt: a.bolutleme ? "Ön bölütlemeli modeller" : "Ön bölütlemesiz modeller" });
+                }
+            }));
+            const fark = (k, a, b) => {
+                const va = a.sonuc && a.sonuc[k], vb = b.sonuc && b.sonuc[k];
+                if (va === undefined || vb === undefined || va === null || vb === null) return null;
+                return { mutlak: vb - va, goreli: va ? ((vb - va) / va) * 100 : null };
+            };
+            elements.benchAblationGrid.innerHTML = ciftler.length ? ciftler.map(c => {
+                const hazir = c.baz.sonuc && c.yeni.sonuc;
+                const eksik = [c.baz, c.yeni].filter(m => !m.sonuc).map(m => m.durum === "egitim_bekleniyor" ? `${m.ad} eğitilmeli` : `${m.ad} ölçülmeli`);
+                const satir = ([k, ad]) => {
+                    const f = fark(k, c.baz, c.yeni);
+                    if (!f) return "";
+                    const cls = f.mutlak > 0 ? "abl-up" : (f.mutlak < 0 ? "abl-down" : "");
+                    const gor = f.goreli === null ? "" : ` (${f.goreli > 0 ? "+" : ""}${f.goreli.toFixed(1)}%)`;
+                    return `<tr><td>${ad}</td><td>${fmtPct(c.baz.sonuc[k])}</td><td>${fmtPct(c.yeni.sonuc[k])}</td>
+                            <td class="${cls}">${f.mutlak > 0 ? "+" : ""}${f.mutlak.toFixed(2)} puan${gor}</td></tr>`;
+                };
+                return `
+                <div class="ablation-analysis-card">
+                    <div class="aac-header aac-yolo">
+                        <div class="aac-icon"><i data-lucide="${c.icon}"></i></div>
+                        <div><h4>${escapeHtml(c.tip)}</h4><span class="aac-tag">${escapeHtml(c.alt)}</span></div>
+                    </div>
+                    <div class="aac-body">
+                        <p class="aac-desc"><b>${escapeHtml(c.baz.ad)}</b> → <b>${escapeHtml(c.yeni.ad)}</b></p>
+                        ${hazir ? `<table class="abl-table"><thead><tr><th>Metrik</th><th>Önce</th><th>Sonra</th><th>Fark</th></tr></thead>
+                            <tbody>${[["bleu4", "BLEU-4"], ["rougeL", "ROUGE-L"], ["meteor", "METEOR"], ["benzersiz_rapor_orani", "Benzersiz Rapor"]].map(satir).join("")}</tbody></table>`
+                          : `<p class="bench-status wait"><i data-lucide="hourglass"></i> Karşılaştırma için: ${escapeHtml(eksik.join(", "))}.</p>`}
+                    </div>
+                </div>`;
+            }).join("") : `<p class="bench-note">Karşılaştırılabilir model çifti yok.</p>`;
+        }
+
+        // ---- 6. Grafik
+        if (elements.benchChartArea) {
+            const grup = (k, ad) => {
+                const maks = Math.max(1, ...olculen.map(m => m.sonuc[k] || 0));
+                return `<div class="bench-chart-group"><h5>${ad}</h5>${olculen.map(m => `
+                    <div class="bench-bar-row">
+                        <span class="bench-bar-label">${m.sira}. ${escapeHtml(m.kisa_ad || m.ad)}</span>
+                        <div class="bench-bar-track"><div class="bench-bar-fill ${m.bolutleme ? "seg" : "raw"}" style="width:${((m.sonuc[k] || 0) / maks) * 100}%"></div></div>
+                        <span class="bench-bar-val">${fmtPct(m.sonuc[k])}</span>
+                    </div>`).join("")}</div>`;
+            };
+            elements.benchChartArea.innerHTML = olculen.length
+                ? grup("bleu4", "BLEU-4") + grup("rougeL", "ROUGE-L") + grup("benzersiz_rapor_orani", "Benzersiz Rapor Oranı") +
+                  `<p class="bench-note"><span class="bench-legend seg"></span> Ön bölütlemeli &nbsp; <span class="bench-legend raw"></span> Ön bölütlemesiz</p>`
+                : `<p class="bench-note">Henüz ölçülmüş rapor modeli yok.</p>`;
+        }
+
+        // ---- 7. Alt bilgi
+        if (elements.benchFooterText) {
+            elements.benchFooterText.textContent = `${olculen.length} rapor modeli ölçüldü · ${data.dataset_info.test_count.toLocaleString("tr-TR")} test görüntüsü`;
+        }
+        if (elements.benchFooterBadge && seg && seg.sonuc) {
+            elements.benchFooterBadge.textContent = `YOLO11-seg: ${fmtPct(seg.sonuc.dice)} Dice | ${fmtPct(seg.sonuc.map50)} mAP50`;
+        }
         if (window.lucide) lucide.createIcons();
     }
 
@@ -787,7 +1034,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             elements.loadingStageTitle.textContent = "1/3 YOLO Lezyon/Akciğer Bölütlemesi Yapılıyor...";
-            elements.loadingStageDesc.textContent = "YOLOv11-seg derin öğrenme modeli akciğer dokusunu tespit edip maskeliyor (%96.7 Dice).";
+            elements.loadingStageDesc.textContent = "YOLO11-seg akciğerleri bölütlüyor; ardından kayıtlı tüm rapor modelleri çalıştırılıyor.";
 
             const res = await fetch("/api/analyze", {
                 method: "POST",
@@ -864,6 +1111,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const vlm = modelData.vlm_report;
         const cdss = modelData.cdss;
         const metrics = modelData.metrics;
+
+        // 0. Bu model ön bölütleme kullanıyor mu? Kullanmıyorsa YOLO bilgileri yalnızca karşılaştırma içindir.
+        applySegmentationState(modelData);
 
         // 1. CDSS Triyaj & Risk Rozeti
         elements.triageBadge.textContent = cdss.urgency_label;
@@ -1320,16 +1570,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function setupEventListeners() {
         // --- MODEL SEÇİM DROPDOWN DİNLENMESİ ---
         elements.modelSelectDropdown.addEventListener("change", (e) => {
-            const modelId = e.target.value;
-            state.selectedModel = modelId;
-            
-            // Bilgi kartını güncelle
-            updateModelInfoCard(modelId);
-
-            // Eğer daha önceden analiz yapılmışsa anlık olarak raporu ve metrikleri güncelle!
-            if (state.analysisData) {
-                renderActiveModel(modelId, state.analysisData);
-            }
+            selectModel(e.target.value);
         });
 
         // --- VERİ SETİ KAYITLARI BUTONU VE MODALI ---
@@ -1532,6 +1773,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (elements.btnOpenBenchmarkModal) {
             elements.btnOpenBenchmarkModal.addEventListener("click", () => {
                 elements.benchmarkModal.style.display = "flex";
+                loadModelRegistry();
                 loadExperimentsLog();
             });
         }
@@ -1539,6 +1781,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (elements.btnStripBenchmark) {
             elements.btnStripBenchmark.addEventListener("click", () => {
                 elements.benchmarkModal.style.display = "flex";
+                loadModelRegistry();
                 loadExperimentsLog();
             });
         }
@@ -1640,23 +1883,18 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
-        // Benchmark Tablosundan Doğrudan Model Seçme Butonları
-        document.querySelectorAll(".btn-switch-model").forEach(btn => {
-            btn.addEventListener("click", () => {
+        // Kıyaslama tablosundan doğrudan model seçme (butonlar dinamik üretildiği için delegasyon)
+        if (elements.benchmarkModal) {
+            elements.benchmarkModal.addEventListener("click", (e) => {
+                const btn = e.target.closest(".btn-switch-model");
+                if (!btn) return;
                 const modelId = btn.dataset.model;
-                if (modelId && MODEL_CONFIGS[modelId]) {
-                    state.selectedModel = modelId;
-                    if (elements.modelSelectDropdown) {
-                        elements.modelSelectDropdown.value = modelId;
-                    }
-                    updateModelInfoCard(modelId);
-                    if (state.analysisData) {
-                        renderActiveModel(modelId, state.analysisData);
-                    }
+                if (modelId && MODEL_CONFIGS[modelId] && MODEL_CONFIGS[modelId].yuklu) {
+                    selectModel(modelId);
                     elements.benchmarkModal.style.display = "none";
                 }
             });
-        });
+        }
 
         // Tooltip Açıklamaları (❓ Soru İşareti İkonları - Tıklama ve Dokunma Desteği)
         document.querySelectorAll(".tooltip-icon").forEach(icon => {

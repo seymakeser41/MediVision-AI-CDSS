@@ -49,18 +49,39 @@ Klinik karar destek sistemlerinde hasta mahremiyeti ve tıbbi veri güvenliği e
 
 ---
 
-## 📊 3. Modeller ve Ablasyon Matrisi (2x2 Kıyaslama)
+## 📊 3. Modeller ve Ölçülmüş Kıyaslama
 
-Sistemde şeffaf klinik karar destek amacıyla 4 farklı model eş zamanlı olarak çalıştırılabilir ve kıyaslanabilir:
+Kıyaslanan modeller `model_kayitlari.json` dosyasında tanımlıdır; web arayüzündeki **"Tüm Metrikleri Kıyasla"** paneli ve analiz ekranındaki model seçici bu listeden beslenir. Panelde gösterilen tüm sayılar `degerlendir_rapor_modelleri.py` ile ölçülüp `model_sonuclari.json` dosyasına yazılır; elle girilmiş değer yoktur.
 
-| Model Kodu | Model Adı & Mimarisi | YOLO Bölütleme | BLEU-4 | ROUGE-L | Perplexity | Açıklama |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **[V3]** | **DenseNet-121 + Transformer + YOLO** | ✅ Aktif | **%14.6** | **%41.2** | **6.6** | **Tam Sistem (Önerilen Mimari)** |
-| **[V2]** | DenseNet-121 + Transformer | ❌ Ham Görüntü | %9.7 | %33.6 | 14.5 | Ablasyon: YOLO'nun +%50.5 net katkısı |
-| **[V1]** | ResNet-50 + LSTM + YOLO | ✅ Aktif | %6.8 | %29.9 | 22.6 | Ablasyon: Transformer'ın +%114 net katkısı |
-| **[V0]** | ResNet-50 + LSTM (Baseline) | ❌ Ham Görüntü | %2.9 | %22.4 | 46.5 | Temel Model / Başlangıç Referansı |
+| # | Model | Ön Bölütleme | Eğitim Girdisi | Durum |
+| :---: | :--- | :---: | :--- | :--- |
+| 1 | YOLO11-seg Akciğer Ön Bölütleme | — | Ham röntgen | Eğitildi, ölçüldü |
+| 2 | YOLO + ResNet-50 + LSTM | ✅ YOLO11-seg | Akciğeri ayrılmış görüntü | Eğitim bekleniyor |
+| 3 | ResNet-50 + LSTM | ❌ Yok | Ham röntgen | Eğitildi, ölçüldü |
+| 4 | YOLO + DenseNet-121 + Transformer | ✅ YOLO11-seg | Akciğeri ayrılmış görüntü | Eğitildi, ölçüldü |
+| 5 | DenseNet-121 + Transformer | ❌ Yok | Ham röntgen | Eğitim bekleniyor |
 
----
+**Rapor modelleri — 2.354 test röntgeni** (ham röntgen → [YOLO] → rapor modeli; web uygulamasıyla aynı akış):
+
+| # | Model | BLEU-1 | BLEU-2 | BLEU-3 | BLEU-4 | ROUGE-1 | ROUGE-2 | ROUGE-L | Benzersiz Rapor | Ort. Uzunluk |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 3 | ResNet-50 + LSTM | %25.75 | %15.27 | %10.38 | %7.81 | %33.74 | %12.20 | %25.27 | %0.98 | 60.8 |
+| 4 | YOLO + DenseNet-121 + Transformer | %28.19 | %17.92 | %12.58 | %9.46 | %38.51 | %16.00 | %28.96 | %95.33 | 57.7 |
+
+*Benzersiz Rapor:* test setindeki farklı rapor sayısının görüntü sayısına oranı. ResNet-50 + LSTM 2.354 görüntüye ≈23 farklı rapor üretmektedir (kalıp rapor); BLEU değerleri bu nedenle tek başına yorumlanmamalıdır. Referans raporların ortalama uzunluğu 86.5 kelimedir.
+
+> **Not:** Önceki sürümlerdeki "V0–V3" tablosunda yer alan "YOLO + ResNet + LSTM" ve "YOLO'suz DenseNet + Transformer" ayrı eğitilmiş modeller değildi; mevcut iki modele eğitim verisinden farklı türde görüntü veriliyordu. Bu iki kombinasyon (2 ve 5) artık doğru veriyle ayrı ayrı eğitilecektir. Eski tablodaki BLEU/ROUGE/Perplexity değerleri bir ölçüme dayanmadığı için kaldırılmıştır.
+
+### Yeni model eğitme ve ölçme
+```bash
+# Eksik modelleri eğit (yarıda kalırsa aynı komut kaldığı epoch'tan devam eder)
+python train_rapor_modeli.py --model yolo_resnet_lstm
+python train_rapor_modeli.py --model densenet_transformer
+
+# Tüm modelleri test setinde ölç -> model_sonuclari.json (web paneli otomatik güncellenir)
+python degerlendir_rapor_modelleri.py
+```
+Yeni bir mimari eklemek için `model_kayitlari.json` dosyasına bir kayıt eklemek yeterlidir.
 
 ### YOLO11-seg Akciğer Bölütleme: Veri Hatası ve Düzeltme
 

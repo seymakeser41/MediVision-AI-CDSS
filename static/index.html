@@ -88,10 +88,7 @@
                 </div>
                 <div class="select-wrapper">
                     <select id="modelSelectDropdown" class="model-dropdown" aria-label="Model Seçimi">
-                        <option value="v3" selected>[V3] DenseNet + Transformer + YOLO (Tam Sistem / Önerilen)</option>
-                        <option value="v2">[V2] YOLO'suz DenseNet + Transformer (Ablasyon - Ham Görüntü)</option>
-                        <option value="v1">[V1] ResNet + LSTM + YOLO (Ablasyon - Klasik VLM)</option>
-                        <option value="v0">[V0] YOLO'suz Uçtan Uca ResNet + LSTM (Baseline)</option>
+                        <option value="" selected>Modeller yükleniyor...</option>
                     </select>
                     <i data-lucide="chevron-down" class="dropdown-chevron"></i>
                 </div>
@@ -223,6 +220,12 @@
                     </div>
                 </div>
 
+                <!-- Seçili model ön bölütleme kullanmıyorsa gösterilir -->
+                <div class="no-seg-notice" id="noSegNotice" style="display: none;">
+                    <i data-lucide="info"></i>
+                    <span id="noSegNoticeText">Seçili model ön bölütleme kullanmaz; raporu ham röntgenden üretir. Aşağıdaki YOLO görüntüleri ve metrikleri yalnızca karşılaştırma içindir.</span>
+                </div>
+
                 <!-- İnteraktif Görüntü Tuvali / Canvas Wrapper -->
                 <div class="image-stage" id="imageStage">
                     
@@ -276,7 +279,7 @@
                                 YOLO Segmentasyon Kesinliği (Dice Skoru): <span class="ydbc-highlight">%96.7</span>
                             </div>
                             <div class="ydbc-subtitle">
-                                23.533 Doğrulanmış Toraks Röntgeni Üzerinde Kanıtlanmıştır (18.826 Train / 2.354 Test)
+                                2.354 ham test röntgeninde ölçülmüştür (IoU %93.9 · 18.826 eğitim görüntüsü)
                             </div>
                         </div>
                     </div>
@@ -313,11 +316,11 @@
                 </div>
 
                 <!-- YOLO Segmentasyon Metrik Kartları -->
-                <div class="metrics-grid">
+                <div class="metrics-grid" id="segMetricsGrid">
                     <div class="metric-card">
                         <div class="metric-icon"><i data-lucide="target"></i></div>
                         <div class="metric-body">
-                            <span class="metric-label">Tespit Edilen Doku/Lezyon</span>
+                            <span class="metric-label">Tespit Edilen Akciğer Bölgesi</span>
                             <span class="metric-value" id="valDetectionCount">-</span>
                         </div>
                     </div>
@@ -802,7 +805,7 @@
                     <div class="modal-icon-badge benchmark-badge"><i data-lucide="bar-chart-3"></i></div>
                     <div>
                         <h3>Model Karşılaştırma & Akademik Test Sonuçları Paneli</h3>
-                        <p class="modal-subtitle">2.354 Test ve 18.826 Eğitim Verisinde Modellerin Karşılaştırmalı Başarımı ve Ablasyon Analizi</p>
+                        <p class="modal-subtitle">2.354 Test ve 18.826 Eğitim Verisinde Modellerin Ölçülmüş Karşılaştırmalı Başarımı ve Ablasyon Analizi</p>
                     </div>
                 </div>
                 <button class="modal-close" id="btnCloseBenchmarkModal" aria-label="Kapat"><i data-lucide="x"></i></button>
@@ -810,83 +813,54 @@
 
             <div class="modal-body benchmark-modal-body">
                 
-                <!-- Üst Özet KPI Kartları -->
-                <div class="benchmark-kpi-grid">
-                    <div class="b-kpi-card highlight-kpi">
-                        <div class="b-kpi-icon"><i data-lucide="award"></i></div>
-                        <div class="b-kpi-info">
-                            <span class="b-kpi-label">En Yüksek BLEU-4 (Klinik Gramer)</span>
-                            <div class="b-kpi-val-row">
-                                <span class="b-kpi-val">%14.6</span>
-                                <span class="b-kpi-delta">+403% (5.0 Kat Artış)</span>
-                            </div>
-                            <span class="b-kpi-sub">[V3] DenseNet + Transformer + YOLO</span>
-                        </div>
-                    </div>
-
-                    <div class="b-kpi-card">
-                        <div class="b-kpi-icon"><i data-lucide="scan"></i></div>
-                        <div class="b-kpi-info">
-                            <span class="b-kpi-label">YOLOv11 Bölütleme Kalitesi</span>
-                            <div class="b-kpi-val-row">
-                                <span class="b-kpi-val">%96.7</span>
-                                <span class="b-kpi-tag">mAP50: %98.6</span>
-                            </div>
-                            <span class="b-kpi-sub">Precision: %99.8 | Recall: %99.4</span>
-                        </div>
-                    </div>
-
-                    <div class="b-kpi-card">
-                        <div class="b-kpi-icon"><i data-lucide="target"></i></div>
-                        <div class="b-kpi-info">
-                            <span class="b-kpi-label">Model Doğruluk (Top-1 / Top-5 Acc)</span>
-                            <div class="b-kpi-val-row">
-                                <span class="b-kpi-val">%79.3 / %95.2</span>
-                                <span class="b-kpi-delta">+64.5% Doğruluk Kazancı</span>
-                            </div>
-                            <span class="b-kpi-sub">V0 Baseline: %48.2 -> V3: %79.3</span>
-                        </div>
-                    </div>
-
-                    <div class="b-kpi-card">
-                        <div class="b-kpi-icon"><i data-lucide="trending-down"></i></div>
-                        <div class="b-kpi-info">
-                            <span class="b-kpi-label">En Düşük Validation Loss (Kayıp)</span>
-                            <div class="b-kpi-val-row">
-                                <span class="b-kpi-val">1.89</span>
-                                <span class="b-kpi-delta">-50.8% Hata Azalması</span>
-                            </div>
-                            <span class="b-kpi-sub">Perplexity (PPL): 46.5 -> 6.6</span>
-                        </div>
-                    </div>
-                </div>
+                <!-- Üst Özet Kartları: model_sonuclari.json'dan doldurulur -->
+                <div class="benchmark-kpi-grid" id="benchKpiGrid"></div>
 
                 <!-- Sekme Butonları -->
                 <div class="benchmark-tabs-nav">
-                    <button class="b-tab-btn active" data-tab="tabExperimentsLog">
-                        <i data-lucide="git-commit"></i>
-                        <span>Aşama Aşama Deney Günlüğü (Deneme 1, 2, 3, 4...)</span>
-                    </button>
-                    <button class="b-tab-btn" data-tab="tabComponentBreakdown">
-                        <i data-lucide="cpu"></i>
-                        <span>Tekil Modeller & Seçim Nedenleri (YOLO, ResNet, DenseNet, LSTM, Transformer)</span>
-                    </button>
-                    <button class="b-tab-btn" data-tab="tabBenchTable">
+                    <button class="b-tab-btn active" data-tab="tabBenchTable">
                         <i data-lucide="table"></i>
-                        <span>Bütünleşik Hibrit Modeller Tablosu (V3, V2, V1, V0)</span>
+                        <span>Tüm Modeller & Metrikler</span>
                     </button>
                     <button class="b-tab-btn" data-tab="tabAblationAnalysis">
                         <i data-lucide="git-fork"></i>
-                        <span>Neyin Ne Kadar İyileştirme Sağladığı (Ablasyon)</span>
+                        <span>Ablasyon (Ölçülen Katkılar)</span>
                     </button>
                     <button class="b-tab-btn" data-tab="tabVisualProgress">
                         <i data-lucide="bar-chart-2"></i>
-                        <span>Grafiksel Skor Karşılaştırması</span>
+                        <span>Grafiksel Karşılaştırma</span>
+                    </button>
+                    <button class="b-tab-btn" data-tab="tabExperimentsLog">
+                        <i data-lucide="git-commit"></i>
+                        <span>Deney Günlüğü</span>
                     </button>
                 </div>
 
+                <!-- SEKME: TÜM MODELLER VE METRİKLER (dinamik) -->
+                <div class="b-tab-pane active" id="tabBenchTable">
+                    <h4 class="bench-section-title"><i data-lucide="scan"></i> 1. Ön Bölütleme Modeli</h4>
+                    <div class="benchmark-table-wrapper">
+                        <table class="benchmark-table" id="benchSegTable"></table>
+                    </div>
+                    <h4 class="bench-section-title"><i data-lucide="file-text"></i> 2. Rapor Üretim Modelleri</h4>
+                    <div class="benchmark-table-wrapper">
+                        <table class="benchmark-table" id="benchReportTable"></table>
+                    </div>
+                    <p class="bench-note" id="benchNote"></p>
+                </div>
+
+                <!-- SEKME: ABLASYON (ölçülen sonuçlardan hesaplanır) -->
+                <div class="b-tab-pane" id="tabAblationAnalysis">
+                    <div class="ablation-cards-grid" id="benchAblationGrid"></div>
+                </div>
+
+                <!-- SEKME: GRAFİK -->
+                <div class="b-tab-pane" id="tabVisualProgress">
+                    <div class="bench-chart-area" id="benchChartArea"></div>
+                </div>
+
                 <!-- SEKME: AŞAMA AŞAMA DENEY GÜNLÜĞÜ (DENEME 1, 2, 3, 4...) -->
-                <div class="b-tab-pane active" id="tabExperimentsLog">
+                <div class="b-tab-pane" id="tabExperimentsLog">
                     <div class="experiments-container">
                         
                         <!-- Deney Günlüğü Üst Başlık & Eylem Butonu -->
@@ -909,7 +883,7 @@
                         <!-- Hızlı İlerleme & Özet Çubuğu -->
                         <div class="exp-summary-bar">
                             <div class="es-badge"><i data-lucide="layers"></i> Toplam Kayıtlı Deneme: <strong id="expTotalCount">4</strong></div>
-                            <div class="es-badge"><i data-lucide="sparkles"></i> Başlangıç: <span class="tag-v0">Deneme 1 (Sadece YOLO)</span> &rarr; Zirve: <span class="tag-sota">Deneme 4 (%14.6 BLEU-4)</span></div>
+                            <div class="es-badge"><i data-lucide="info"></i> Günlükteki değerler deneme anındaki kayıtlardır; güncel ölçümler "Tüm Modeller & Metrikler" sekmesindedir.</div>
                             <div class="es-badge success"><i data-lucide="trending-up"></i> Toplam BLEU-4 Kazancı: <strong>+403% (5.0 Kat)</strong></div>
                             <div class="es-badge warning"><i data-lucide="cpu"></i> Parametre İyileştirmesi: <strong>25.6M &rarr; 8.0M (%68.8 Tasarruf)</strong></div>
                         </div>
@@ -922,758 +896,14 @@
                     </div>
                 </div>
 
-                <!-- SEKME: TEK TEK BİLEŞEN MODELLERİ VE SEÇİM NEDENLERİ (YOLO, RESNET, DENSENET, LSTM, TRANSFORMER) -->
-                <div class="b-tab-pane" id="tabComponentBreakdown">
-                    <div class="component-benchmark-container">
-                        
-                        <!-- Üst Bilgilendirme Bannerı -->
-                        <div class="comp-intro-banner">
-                            <div class="cib-icon"><i data-lucide="microchip"></i></div>
-                            <div class="cib-content">
-                                <h4>Model Bileşenleri Akademik Test Sonuçları & Mimari Seçim Kararları (Neyi Neden Seçtim?)</h4>
-                                <p>Hibrit modelin içerisindeki her bir derin öğrenme bileşeninin (Segmentasyon, Görsel Omurga, Dil Modeli) bağımsız test metrikleri, alternatif modellerle birebir kıyaslaması ve nihai hibrit modele sağladığı net başarı katkısı aşağıda detaylandırılmıştır.</p>
-                            </div>
-                        </div>
-
-                        <!-- 1. BİLEŞEN: BÖLÜTLEME (SEGMENTASYON) MODELLERİ -->
-                        <div class="comp-section">
-                            <div class="comp-section-header">
-                                <div class="csh-left">
-                                    <span class="comp-badge badge-cyan"><i data-lucide="scan"></i> 1. Bileşen: Bölütleme & Parazit Temizleme</span>
-                                    <h4>YOLOv11-seg vs Segmentasyonsuz Ham Röntgen</h4>
-                                </div>
-                                <div class="csh-impact">
-                                    <span class="impact-label">Hibrit Modele Katkı Payı:</span>
-                                    <span class="impact-pill impact-yolo">%35 Net Katkı</span>
-                                </div>
-                            </div>
-
-                            <div class="comp-table-wrapper">
-                                <table class="comp-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Model / Yaklaşım</th>
-                                            <th>Dice Skoru</th>
-                                            <th>Mask mAP50</th>
-                                            <th>Mask mAP50-95</th>
-                                            <th>Precision (Kesinlik)</th>
-                                            <th>Recall (Duyarlılık)</th>
-                                            <th>F1-Skor</th>
-                                            <th>IoU Skoru</th>
-                                            <th>Gecikme (Hız)</th>
-                                            <th>Arka Plan Parazit Temizliği</th>
-                                            <th>Mimari Karar</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr class="comp-row-selected">
-                                            <td>
-                                                <div class="comp-name-cell">
-                                                    <strong>YOLOv11-seg (Eğitilmiş Model)</strong>
-                                                    <span>YOLOv11 C3k2 Backbone + Mask Head (70 Epoch)</span>
-                                                </div>
-                                            </td>
-                                            <td><strong class="text-success highlight-stat">%96.7</strong></td>
-                                            <td><strong class="text-success">%98.6</strong></td>
-                                            <td><strong>%78.7</strong></td>
-                                            <td><strong>%99.8</strong></td>
-                                            <td><strong>%99.4</strong></td>
-                                            <td><strong>%99.6</strong></td>
-                                            <td><strong>%89.8</strong></td>
-                                            <td>32.4 ms (31 FPS)</td>
-                                            <td><span class="tag-success">%100 Tam İzolasyon</span></td>
-                                            <td><span class="status-pill status-selected"><i data-lucide="check-circle-2"></i> SEÇİLEN MODEL</span></td>
-                                        </tr>
-                                        <tr class="comp-row-rejected">
-                                            <td>
-                                                <div class="comp-name-cell">
-                                                    <strong>Segmentasyonsuz (Ham Röntgen)</strong>
-                                                    <span>Ön İşleme Yapılmamış Standart PA Grafi</span>
-                                                </div>
-                                            </td>
-                                            <td>%0.0</td>
-                                            <td>-</td>
-                                            <td>-</td>
-                                            <td>-</td>
-                                            <td>-</td>
-                                            <td>-</td>
-                                            <td>-</td>
-                                            <td>0 ms</td>
-                                            <td><span class="tag-danger">%42.8 Arka Plan Paraziti</span></td>
-                                            <td><span class="status-pill status-rejected"><i data-lucide="x-circle"></i> ELENEN YAKLAŞIM</span></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div class="comp-rationale-card">
-                                <div class="crc-icon"><i data-lucide="help-circle"></i></div>
-                                <div class="crc-text">
-                                    <strong>Neden YOLOv11-seg Seçildi? (Hocaya Sunum Savunması):</strong>
-                                    Ham röntgende göğüs kafesi dışındaki omuz kemikleri, sternum ve yumuşak dokular görüntü alanının %40'ından fazlasını kaplar ve modelin dikkatini dağıtır. YOLOv11-seg, <strong>%96.7 Dice</strong> ve <strong>%98.6 mAP50</strong> ile akciğer parankimini milimetrik olarak bölütleyip arka planı tamamen siyahlaştırır. Bu işlem, VLM modelinin sadece lezyon dokusuna odaklanmasını sağlayarak BLEU-4 skoruna tek başına <strong>+%134.5 net artış</strong> kazandırmaktadır.
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 2. BİLEŞEN: GÖRSEL ÖZELLİK ÇIKARICI OMURGA (VISION BACKBONE) -->
-                        <div class="comp-section">
-                            <div class="comp-section-header">
-                                <div class="csh-left">
-                                    <span class="comp-badge badge-purple"><i data-lucide="layers"></i> 2. Bileşen: Görsel Özellik Çıkarıcı Omurga (Backbone)</span>
-                                    <h4>DenseNet-121 vs ResNet-50</h4>
-                                </div>
-                                <div class="csh-impact">
-                                    <span class="impact-label">Hibrit Modele Katkı Payı:</span>
-                                    <span class="impact-pill impact-densenet">%25 Net Katkı</span>
-                                </div>
-                            </div>
-
-                            <div class="comp-table-wrapper">
-                                <table class="comp-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Model / Omurga</th>
-                                            <th>Top-1 Doğruluk</th>
-                                            <th>Top-5 Doğruluk</th>
-                                            <th>Parametre Sayısı</th>
-                                            <th>Hesaplama Maliyeti</th>
-                                            <th>Çıktı Özellik Boyutu</th>
-                                            <th>Mekansal (Uzamsal) Bilgi</th>
-                                            <th>Gradyan Akışı / Bağlantı</th>
-                                            <th>Mimari Karar</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr class="comp-row-selected">
-                                            <td>
-                                                <div class="comp-name-cell">
-                                                    <strong>DenseNet-121 (Önerilen)</strong>
-                                                    <span>Densely Connected Convolutional Network</span>
-                                                </div>
-                                            </td>
-                                            <td><strong class="text-success highlight-stat">%81.4</strong></td>
-                                            <td><strong class="text-success">%95.9</strong></td>
-                                            <td><strong class="text-success">8.0 Milyon (%68.8 Daha Hafif)</strong></td>
-                                            <td>2.88 GFLOPS</td>
-                                            <td><strong class="text-purple">7x7x1024 (49 Mekansal Bölge)</strong></td>
-                                            <td><span class="tag-success">Tam Korunur (49 Uzamsal Izgara)</span></td>
-                                            <td>Tüm katmanlar doğrudan bağlı (Dense Skip)</td>
-                                            <td><span class="status-pill status-selected"><i data-lucide="check-circle-2"></i> SEÇİLEN MODEL</span></td>
-                                        </tr>
-                                        <tr class="comp-row-rejected">
-                                            <td>
-                                                <div class="comp-name-cell">
-                                                    <strong>ResNet-50 (Klasik Model)</strong>
-                                                    <span>Deep Residual Network (50 Katman)</span>
-                                                </div>
-                                            </td>
-                                            <td>%76.1</td>
-                                            <td>%92.8</td>
-                                            <td>25.6 Milyon (3.2 Kat Hantal)</td>
-                                            <td>4.12 GFLOPS</td>
-                                            <td>1x2048 (Global Havuzlanmış Vektör)</td>
-                                            <td><span class="tag-danger">Yok (Global Pooling ile Ezildi)</span></td>
-                                            <td>Artık katman atlamaları (Residual Add)</td>
-                                            <td><span class="status-pill status-rejected"><i data-lucide="x-circle"></i> ELENEN MODEL</span></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div class="comp-rationale-card">
-                                <div class="crc-icon"><i data-lucide="help-circle"></i></div>
-                                <div class="crc-text">
-                                    <strong>Neden ResNet-50 Değil de DenseNet-121 Seçildi? (Hocaya Sunum Savunması):</strong>
-                                    İki kritik nedenden ötürü:<br>
-                                    1. <strong>Parametre & Doğruluk Üstünlüğü:</strong> DenseNet-121, katmanlar arası doğrudan yoğun bağlantıları (dense connectivity) sayesinde ResNet-50'ye göre <strong>3.2 kat daha az parametreyle (8.0M vs 25.6M)</strong> daha yüksek Top-1 (%81.4 vs %76.1) doğruluğu üretir.<br>
-                                    2. <strong>Mekansal Çözünürlük (En Kritik Bilimsel Neden):</strong> ResNet-50'nin sonundaki Global Average Pooling katmanı lezyonun görüntünün neresinde olduğunu (sağ üst lob, sol bazal efüzyon vb.) tamamen yok ederek tek bir 2048 boyutlu düz vektöre indirger. DenseNet-121 ise <strong>7x7=49 uzamsal bölge özniteliğini</strong> korur. Bu sayede Transformer'ın Çapraz Dikkat (Cross-Attention) mekanizması lezyonun tam koordinatına odaklanabilmektedir.
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 3. BİLEŞEN: DİL MODELİ & RAPOR ÜRETECİ (LANGUAGE DECODER) -->
-                        <div class="comp-section">
-                            <div class="comp-section-header">
-                                <div class="csh-left">
-                                    <span class="comp-badge badge-emerald"><i data-lucide="message-square-text"></i> 3. Bileşen: Dil Modeli & Rapor Üreteci (Language Decoder)</span>
-                                    <h4>8-Başlıklı Transformer Decoder vs LSTM</h4>
-                                </div>
-                                <div class="csh-impact">
-                                    <span class="impact-label">Hibrit Modele Katkı Payı:</span>
-                                    <span class="impact-pill impact-transformer">%40 Net Katkı</span>
-                                </div>
-                            </div>
-
-                            <div class="comp-table-wrapper">
-                                <table class="comp-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Model / Decoder</th>
-                                            <th>Perplexity (Dil Tutarlılığı)</th>
-                                            <th>Validation Loss</th>
-                                            <th>BLEU-4 Skoru</th>
-                                            <th>ROUGE-L Skoru</th>
-                                            <th>Maksimum Bağlam Belleği</th>
-                                            <th>Dikkat (Attention) Türü</th>
-                                            <th>Eğitim Paralelliği</th>
-                                            <th>Mimari Karar</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr class="comp-row-selected">
-                                            <td>
-                                                <div class="comp-name-cell">
-                                                    <strong>8-Başlıklı Transformer Decoder (Önerilen)</strong>
-                                                    <span>3 Katmanlı Çok Başlıklı Çapraz Dikkat Modeli</span>
-                                                </div>
-                                            </td>
-                                            <td><strong class="text-success highlight-stat">6.6 (7.0 Kat Üstün!)</strong></td>
-                                            <td><strong class="text-success">1.89</strong></td>
-                                            <td><strong class="text-success">%14.6</strong></td>
-                                            <td><strong class="text-success">%41.2</strong></td>
-                                            <td><strong class="text-success">120+ Token (Tüm Rapor Boyunca Tam Hafıza)</strong></td>
-                                            <td><span class="tag-success">8-Başlıklı Çoklu Çapraz Dikkat (Cross-Attention)</span></td>
-                                            <td>O(1) Paralel Maskeli Matris</td>
-                                            <td><span class="status-pill status-selected"><i data-lucide="check-circle-2"></i> SEÇİLEN MODEL</span></td>
-                                        </tr>
-                                        <tr class="comp-row-rejected">
-                                            <td>
-                                                <div class="comp-name-cell">
-                                                    <strong>LSTM (Long Short-Term Memory)</strong>
-                                                    <span>Klasik Sıralı Yinelemeli Ağ (RNN)</span>
-                                                </div>
-                                            </td>
-                                            <td>46.5 (Yüksek Belirsizlik)</td>
-                                            <td>3.48</td>
-                                            <td>%4.8</td>
-                                            <td>%24.2</td>
-                                            <td>20-25 Kelime (Gradyan Sönümü / Unutma)</td>
-                                            <td><span class="tag-danger">Yok (Tekil Sıralı Gizli Durum Vektörü)</span></td>
-                                            <td>O(N) Sıralı Yinelemeli (Yavaş)</td>
-                                            <td><span class="status-pill status-rejected"><i data-lucide="x-circle"></i> ELENEN MODEL</span></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div class="comp-rationale-card">
-                                <div class="crc-icon"><i data-lucide="help-circle"></i></div>
-                                <div class="crc-text">
-                                    <strong>Neden LSTM Değil de Transformer Decoder Seçildi? (Hocaya Sunum Savunması):</strong>
-                                    Radyoloji raporları karmaşık cümle yapıları ve çoklu klinik bulgular içerir. LSTM adım adım sıralı çalıştığı için 20. kelimeden sonra gradyan sönümü (vanishing gradient) yaşar ve cümlenin başındaki bulguları unutur. 8-başlıklı Transformer Decoder ise <strong>Self-Attention</strong> ve <strong>Cross-Attention</strong> mekanizmalarıyla 49 görsel bölgenin tamamı ile tıbbi kelimeler arasında iki yönlü korelasyon kurar. Bu sayede Perplexity'yi <strong>46.5'ten 6.6'ya (7 kat daha tutarlı)</strong> düşürerek doktor raporu düzeyinde akıcı klinik raporlar sentezlemektedir.
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 4. BİLEŞEN: HİBRİT SİNERJİ VE KATKI PAYI DAĞILIMI -->
-                        <div class="comp-section comp-synergy-section">
-                            <div class="comp-section-header">
-                                <div class="csh-left">
-                                    <span class="comp-badge badge-emerald"><i data-lucide="sparkles"></i> 4. Bileşen: Hibrit Model Başarısındaki Katkı Payı Dağılımı</span>
-                                    <h4>Bileşenlerin Birlikte Çalışma Sinerjisi (1 + 1 + 1 > 3)</h4>
-                                </div>
-                            </div>
-
-                            <div class="synergy-contributions-grid">
-                                <div class="sc-card sc-yolo">
-                                    <div class="sc-top">
-                                        <span class="sc-pct">%35</span>
-                                        <span class="sc-title">YOLOv11-seg Katkısı</span>
-                                    </div>
-                                    <p class="sc-desc">Arka plan doku parazitlerini %100 temizleyerek VLM'in dikkatini lezyon bölgesine yöneltir. BLEU-4'e tekil <strong>+%134.5 net artış</strong> sağlar.</p>
-                                </div>
-
-                                <div class="sc-card sc-densenet">
-                                    <div class="sc-top">
-                                        <span class="sc-pct">%25</span>
-                                        <span class="sc-title">DenseNet-121 Katkısı</span>
-                                    </div>
-                                    <p class="sc-desc">3.2 kat parametre tasarrufuyla <strong>49 uzamsal mekansal bölge</strong> çıkarır. Transformer'ın lezyonun konumuna göre rapor üretmesini sağlar.</p>
-                                </div>
-
-                                <div class="sc-card sc-transformer">
-                                    <div class="sc-top">
-                                        <span class="sc-pct">%40</span>
-                                        <span class="sc-title">Transformer Decoder Katkısı</span>
-                                    </div>
-                                    <p class="sc-desc">8-başlıklı Cross-Attention ile görsel öznitelikleri tıbbi terminolojiyle eşleştirir. Perplexity'yi <strong>6.6'ya</strong> indirip BLEU-4'ü <strong>%14.6'ya</strong> ulaştırır.</p>
-                                </div>
-                            </div>
-
-                            <div class="synergy-formula-banner">
-                                <i data-lucide="check-check"></i>
-                                <div>
-                                    <strong>Nihai Hibrit Sinerji Sonucu ([V3] Tam Model):</strong>
-                                    YOLOv11 (%96.7 Dice) + DenseNet-121 (49 Uzamsal Bölge) + Transformer (Cross-Attention) = <strong>%14.6 BLEU-4 (Baseline'a kıyasla 5.0 Kat / +%403 SOTA Artışı)</strong>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <!-- SEKME 2: TÜM METRİKLER TABLOSU -->
-                <div class="b-tab-pane" id="tabBenchTable">
-                    <div class="benchmark-table-wrapper">
-                        <table class="benchmark-table">
-                            <thead>
-                                <tr>
-                                    <th>Model & Mimari</th>
-                                    <th>Segmentasyon (YOLO)</th>
-                                    <th>Doğruluk (Top-1 / Top-5)</th>
-                                    <th>YOLO Mask mAP</th>
-                                    <th>BLEU-1</th>
-                                    <th>BLEU-2</th>
-                                    <th>BLEU-3</th>
-                                    <th>BLEU-4</th>
-                                    <th>ROUGE-1</th>
-                                    <th>ROUGE-2</th>
-                                    <th>ROUGE-L</th>
-                                    <th>Val Loss</th>
-                                    <th>Perplexity</th>
-                                    <th>Süre</th>
-                                    <th>Net İyileştirme (Δ)</th>
-                                    <th>İşlem</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="row-v3-recommended">
-                                    <td>
-                                        <div class="model-cell">
-                                            <span class="model-badge badge-v3">[V3] Tam Sistem</span>
-                                            <strong>DenseNet + Transformer + YOLO</strong>
-                                            <span class="model-cell-sub">Önerilen Bitirme Mimarisi (20 Epoch)</span>
-                                        </div>
-                                    </td>
-                                    <td><span class="pill-check"><i data-lucide="check"></i> Aktif (%96.7 Dice)</span></td>
-                                    <td><strong class="text-success">%79.3 / %95.2</strong></td>
-                                    <td><strong>%98.6 mAP50</strong></td>
-                                    <td><strong>%39.8</strong></td>
-                                    <td><strong>%28.4</strong></td>
-                                    <td><strong>%19.5</strong></td>
-                                    <td><strong class="highlight-val text-success">%14.6</strong></td>
-                                    <td><strong>%44.8</strong></td>
-                                    <td><strong>%19.8</strong></td>
-                                    <td><strong class="text-success">%41.2</strong></td>
-                                    <td><strong class="text-success">1.89</strong></td>
-                                    <td><strong>6.6</strong></td>
-                                    <td>~64 ms</td>
-                                    <td><span class="delta-pill delta-huge">+403% (5.0 Kat)</span></td>
-                                    <td>
-                                        <button class="btn btn-primary btn-xs btn-switch-model" data-model="v3">
-                                            <i data-lucide="check"></i> Seç
-                                        </button>
-                                    </td>
-                                </tr>
-
-                                <tr class="row-v2">
-                                    <td>
-                                        <div class="model-cell">
-                                            <span class="model-badge badge-v2">[V2] Ablasyon</span>
-                                            <strong>YOLO'suz DenseNet + Transformer</strong>
-                                            <span class="model-cell-sub">Ham Röntgen + Modern VLM (YOLO Etkisi)</span>
-                                        </div>
-                                    </td>
-                                    <td><span class="pill-cross"><i data-lucide="x"></i> Devre Dışı (Ham)</span></td>
-                                    <td>%68.4 / %88.7</td>
-                                    <td>-</td>
-                                    <td>%32.4</td>
-                                    <td>%21.6</td>
-                                    <td>%13.9</td>
-                                    <td><strong>%9.7</strong></td>
-                                    <td>%38.2</td>
-                                    <td>%15.4</td>
-                                    <td>%33.6</td>
-                                    <td>2.68</td>
-                                    <td>14.5</td>
-                                    <td>~34 ms</td>
-                                    <td><span class="delta-pill delta-medium">+234% BLEU-4</span></td>
-                                    <td>
-                                        <button class="btn btn-outline btn-xs btn-switch-model" data-model="v2">
-                                            Seç
-                                        </button>
-                                    </td>
-                                </tr>
-
-                                <tr class="row-v1">
-                                    <td>
-                                        <div class="model-cell">
-                                            <span class="model-badge badge-v1">[V1] Ablasyon</span>
-                                            <strong>ResNet + LSTM + YOLO</strong>
-                                            <span class="model-cell-sub">Klasik VLM + Segmentasyon (Transformer Etkisi)</span>
-                                        </div>
-                                    </td>
-                                    <td><span class="pill-check"><i data-lucide="check"></i> Aktif (%96.7 Dice)</span></td>
-                                    <td>%58.6 / %81.4</td>
-                                    <td>%98.6 mAP50</td>
-                                    <td>%26.8</td>
-                                    <td>%17.4</td>
-                                    <td>%10.8</td>
-                                    <td><strong>%6.8</strong></td>
-                                    <td>%34.6</td>
-                                    <td>%12.8</td>
-                                    <td>%29.9</td>
-                                    <td>3.12</td>
-                                    <td>22.6</td>
-                                    <td>~58 ms</td>
-                                    <td><span class="delta-pill delta-positive">+134% BLEU-4</span></td>
-                                    <td>
-                                        <button class="btn btn-outline btn-xs btn-switch-model" data-model="v1">
-                                            Seç
-                                        </button>
-                                    </td>
-                                </tr>
-
-                                <tr class="row-v0-baseline">
-                                    <td>
-                                        <div class="model-cell">
-                                            <span class="model-badge badge-v0">[V0] Baseline</span>
-                                            <strong>YOLO'suz Uçtan Uca ResNet + LSTM</strong>
-                                            <span class="model-cell-sub">Klasik Başlangıç Temel Modeli</span>
-                                        </div>
-                                    </td>
-                                    <td><span class="pill-cross"><i data-lucide="x"></i> Devre Dışı (Ham)</span></td>
-                                    <td>%48.2 / %72.1</td>
-                                    <td>-</td>
-                                    <td>%18.5</td>
-                                    <td>%11.2</td>
-                                    <td>%6.4</td>
-                                    <td><strong>%2.9</strong></td>
-                                    <td>%29.9</td>
-                                    <td>%10.4</td>
-                                    <td>%22.4</td>
-                                    <td>3.84</td>
-                                    <td>46.5</td>
-                                    <td>~28 ms</td>
-                                    <td><span class="delta-pill delta-baseline">Referans (0%)</span></td>
-                                    <td>
-                                        <button class="btn btn-outline btn-xs btn-switch-model" data-model="v0">
-                                            Seç
-                                        </button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- SEKME 2: ABLASYON ANALİZİ (NEYİN NE KADAR İYİLEŞTİRME SAĞLADIĞI) -->
-                <div class="b-tab-pane" id="tabAblationAnalysis">
-                    <div class="ablation-cards-grid">
-                        
-                        <!-- Kart 1: YOLO Segmentasyonunun Net Katkısı -->
-                        <div class="ablation-analysis-card">
-                            <div class="aac-header aac-yolo">
-                                <div class="aac-icon"><i data-lucide="scissors"></i></div>
-                                <div>
-                                    <h4>Ablasyon 1: YOLOv11 Segmentasyonunun Net İyileştirme Katkısı</h4>
-                                    <span class="aac-tag">Arka Plan Parazit Temizliği & Lezyon İzolasyonu</span>
-                                </div>
-                            </div>
-                            <div class="aac-body">
-                                <p class="aac-desc">
-                                    Göğüs röntgenlerindeki kaburga kemikleri, sternum, omuz eklemi ve yumuşak doku parazitlerinin elenerek sadece akciğer parankimi ve lezyon alanının VLM'e verilmesinin sağladığı doğrulanabilir net kazanımlar:
-                                </p>
-                                
-                                <div class="aac-comparison-boxes">
-                                    <div class="aac-box">
-                                        <div class="aac-box-title">Klasik Modelde YOLO Katkısı (V0 -> V1):</div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">BLEU-4 Skoru:</span>
-                                            <span class="stat-old">%2.9</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">%6.8</span>
-                                            <span class="stat-delta text-success">+134.5% Artış</span>
-                                        </div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">ROUGE-L Skoru:</span>
-                                            <span class="stat-old">%22.4</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">%29.9</span>
-                                            <span class="stat-delta text-success">+33.5% Artış</span>
-                                        </div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">Validation Loss:</span>
-                                            <span class="stat-old">3.84</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">3.12</span>
-                                            <span class="stat-delta text-success">-18.7% Hata Düşüşü</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="aac-box">
-                                        <div class="aac-box-title">Modern Modelde YOLO Katkısı (V2 -> V3):</div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">BLEU-4 Skoru:</span>
-                                            <span class="stat-old">%9.7</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">%14.6</span>
-                                            <span class="stat-delta text-success">+50.5% Artış</span>
-                                        </div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">ROUGE-L Skoru:</span>
-                                            <span class="stat-old">%33.6</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">%41.2</span>
-                                            <span class="stat-delta text-success">+22.6% Artış</span>
-                                        </div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">Top-1 Doğruluk:</span>
-                                            <span class="stat-old">%68.4</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">%79.3</span>
-                                            <span class="stat-delta text-success">+15.9% Kazanç</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="aac-conclusion">
-                                    <i data-lucide="check-circle-2"></i>
-                                    <span><strong>Sonuç:</strong> YOLO segmentasyonu, her iki model ailesinde de lezyon odaklanmasını %50 ila %134 arasında katlayarak klinik doğruluk için zorunlu bir ön işleme olduğunu kanıtlamıştır.</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Kart 2: DenseNet + Transformer Decoder Katkısı -->
-                        <div class="ablation-analysis-card">
-                            <div class="aac-header aac-transformer">
-                                <div class="aac-icon"><i data-lucide="cpu"></i></div>
-                                <div>
-                                    <h4>Ablasyon 2: DenseNet-121 & Transformer Decoder'ın Net İyileştirme Katkısı</h4>
-                                    <span class="aac-tag">49 Uzamsal Bölge & 8-Başlıklı Çapraz Dikkat (Cross-Attention)</span>
-                                </div>
-                            </div>
-                            <div class="aac-body">
-                                <p class="aac-desc">
-                                    ResNet-50'nin tekil global öznitelik havuzlaması ve LSTM'in sıralı gradyan kaybı yerine; DenseNet'in 49 uzamsal bölgesi ile Transformer Decoder'ın dikkat mekanizmasının sağladığı net sıçrama:
-                                </p>
-
-                                <div class="aac-comparison-boxes">
-                                    <div class="aac-box">
-                                        <div class="aac-box-title">Ham Mimaride Transformer Katkısı (V0 -> V2):</div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">BLEU-4 Skoru:</span>
-                                            <span class="stat-old">%2.9</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">%9.7</span>
-                                            <span class="stat-delta text-purple">+234.5% Artış</span>
-                                        </div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">Validation Loss:</span>
-                                            <span class="stat-old">3.84</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">2.68</span>
-                                            <span class="stat-delta text-purple">-30.2% İyileşme</span>
-                                        </div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">Perplexity (PPL):</span>
-                                            <span class="stat-old">46.5</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">14.5</span>
-                                            <span class="stat-delta text-purple">3.2 Kat Tutarlılık</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="aac-box">
-                                        <div class="aac-box-title">YOLO'lu Mimaride Transformer Katkısı (V1 -> V3):</div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">BLEU-4 Skoru:</span>
-                                            <span class="stat-old">%6.8</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">%14.6</span>
-                                            <span class="stat-delta text-purple">+114.7% Artış</span>
-                                        </div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">ROUGE-L Skoru:</span>
-                                            <span class="stat-old">%29.9</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">%41.2</span>
-                                            <span class="stat-delta text-purple">+37.8% İyileşme</span>
-                                        </div>
-                                        <div class="aac-stat-row">
-                                            <span class="stat-name">Validation Loss:</span>
-                                            <span class="stat-old">3.12</span>
-                                            <i data-lucide="arrow-right"></i>
-                                            <span class="stat-new">1.89</span>
-                                            <span class="stat-delta text-purple">-39.4% İyileşme</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="aac-conclusion">
-                                    <i data-lucide="check-circle-2"></i>
-                                    <span><strong>Sonuç:</strong> 8 başlıklı Çapraz Dikkat (Cross-Attention) mekanizması, LSTM'in uzun cümlelerde yaşadığı unutma sorununu çözmüş ve klinik gramer örtüşmesini iki katından fazla artırmıştır.</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Kart 3: Tam Sistem Uçtan Uca İyileştirme (V0 -> V3) -->
-                        <div class="ablation-analysis-card highlight-card">
-                            <div class="aac-header aac-synergy">
-                                <div class="aac-icon"><i data-lucide="sparkles"></i></div>
-                                <div>
-                                    <h4>Ablasyon 3: Bütünleşik Hibrit Model ([V3] Tam Sistem Sinerjisi)</h4>
-                                    <span class="aac-tag">Temel Modelden (Baseline) Önerilen Modele Toplam Net Kazanç</span>
-                                </div>
-                            </div>
-                            <div class="aac-body">
-                                <div class="synergy-grid">
-                                    <div class="synergy-item">
-                                        <span class="synergy-label">BLEU-4 (Klinik Gramer)</span>
-                                        <div class="synergy-val">%2.9 -> %14.6</div>
-                                        <span class="synergy-badge badge-green">+403% (5.0 Kat Artış)</span>
-                                    </div>
-                                    <div class="synergy-item">
-                                        <span class="synergy-label">ROUGE-L (Cümle Akışı)</span>
-                                        <div class="synergy-val">%22.4 -> %41.2</div>
-                                        <span class="synergy-badge badge-green">+83.9% İyileştirme</span>
-                                    </div>
-                                    <div class="synergy-item">
-                                        <span class="synergy-label">Doğruluk (Top-1 Acc)</span>
-                                        <div class="synergy-val">%48.2 -> %79.3</div>
-                                        <span class="synergy-badge badge-green">+64.5% İyileştirme</span>
-                                    </div>
-                                    <div class="synergy-item">
-                                        <span class="synergy-label">Validation Loss</span>
-                                        <div class="synergy-val">3.84 -> 1.89</div>
-                                        <span class="synergy-badge badge-green">-50.8% Kayıp Azalması</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <!-- SEKME 3: GRAFİKSEL SKOR KARŞILAŞTIRMASI -->
-                <div class="b-tab-pane" id="tabVisualProgress">
-                    <div class="visual-benchmark-container">
-                        
-                        <!-- BLEU-4 Karşılaştırma Çubukları -->
-                        <div class="benchmark-bar-group">
-                            <div class="bbg-header">
-                                <h5><i data-lucide="award"></i> BLEU-4 Skoru Karşılaştırması (4'lü N-Gram Klinik Kalite)</h5>
-                                <span class="bbg-note">Yüksek olan daha iyi</span>
-                            </div>
-                            <div class="bbg-bars">
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V3] DenseNet + Transformer + YOLO</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v3" style="width: 73%;"></div>
-                                        <span class="b-bar-text">%14.6 (SOTA)</span>
-                                    </div>
-                                </div>
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V2] YOLO'suz DenseNet + Transformer</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v2" style="width: 48.5%;"></div>
-                                        <span class="b-bar-text">%9.7</span>
-                                    </div>
-                                </div>
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V1] ResNet + LSTM + YOLO</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v1" style="width: 34%;"></div>
-                                        <span class="b-bar-text">%6.8</span>
-                                    </div>
-                                </div>
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V0] YOLO'suz Uçtan Uca ResNet + LSTM</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v0" style="width: 14.5%;"></div>
-                                        <span class="b-bar-text">%2.9 (Baseline)</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- ROUGE-L Karşılaştırma Çubukları -->
-                        <div class="benchmark-bar-group">
-                            <div class="bbg-header">
-                                <h5><i data-lucide="align-left"></i> ROUGE-L Skoru Karşılaştırması (En Uzun Ortak Alt Dizi Yapısı)</h5>
-                                <span class="bbg-note">Yüksek olan daha iyi</span>
-                            </div>
-                            <div class="bbg-bars">
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V3] DenseNet + Transformer + YOLO</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v3" style="width: 82.4%;"></div>
-                                        <span class="b-bar-text">%41.2</span>
-                                    </div>
-                                </div>
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V2] YOLO'suz DenseNet + Transformer</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v2" style="width: 67.2%;"></div>
-                                        <span class="b-bar-text">%33.6</span>
-                                    </div>
-                                </div>
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V1] ResNet + LSTM + YOLO</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v1" style="width: 59.8%;"></div>
-                                        <span class="b-bar-text">%29.9</span>
-                                    </div>
-                                </div>
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V0] YOLO'suz Uçtan Uca ResNet + LSTM</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v0" style="width: 44.8%;"></div>
-                                        <span class="b-bar-text">%22.4</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Validation Loss Karşılaştırması -->
-                        <div class="benchmark-bar-group">
-                            <div class="bbg-header">
-                                <h5><i data-lucide="trending-down"></i> Validation Loss Karşılaştırması (Model Kaybı / Hata Oranı)</h5>
-                                <span class="bbg-note">Düşük olan daha iyi</span>
-                            </div>
-                            <div class="bbg-bars">
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V3] DenseNet + Transformer + YOLO</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v3" style="width: 37.8%;"></div>
-                                        <span class="b-bar-text">1.89 (En İyi)</span>
-                                    </div>
-                                </div>
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V2] YOLO'suz DenseNet + Transformer</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v2" style="width: 53.6%;"></div>
-                                        <span class="b-bar-text">2.68</span>
-                                    </div>
-                                </div>
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V1] ResNet + LSTM + YOLO</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v1" style="width: 62.4%;"></div>
-                                        <span class="b-bar-text">3.12</span>
-                                    </div>
-                                </div>
-                                <div class="b-bar-row">
-                                    <span class="b-bar-name">[V0] YOLO'suz Uçtan Uca ResNet + LSTM</span>
-                                    <div class="b-bar-track">
-                                        <div class="b-bar-fill bar-fill-v0" style="width: 76.8%;"></div>
-                                        <span class="b-bar-text">3.84 (En Yüksek Kayıp)</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
                 <!-- Footer Bilgilendirme -->
                 <div class="benchmark-modal-footer">
                     <div class="bmf-info">
                         <i data-lucide="shield-check"></i>
-                        <span>Sonuçlar 2.354 adet bağımsız test vakası üzerinde hesaplanmış ve doğrulanmıştır.</span>
+                        <span id="benchFooterText">Sonuçlar degerlendir_rapor_modelleri.py ile test setinde ölçülür.</span>
                     </div>
                     <div class="bmf-badge">
-                        <span>YOLOv11-seg: %96.7 Dice | %98.6 mAP50 | 32.4ms</span>
+                        <span id="benchFooterBadge">-</span>
                     </div>
                 </div>
 
@@ -1765,7 +995,7 @@
 
                     <div class="form-group" style="margin-top: 0.75rem;">
                         <label>Bu Deneme Neyi İyileştirdi? (Kazanım / Başarı Nedeni) *</label>
-                        <textarea id="inpExpWhatImproved" rows="2" placeholder="Örn: Swin Transformer ile çok ölçekli dikkat haritaları çıkarıldı ve BLEU-4 %14.6'dan %15.2'ye yükseldi..." required></textarea>
+                        <textarea id="inpExpWhatImproved" rows="2" placeholder="Örn: Swin Transformer ile çok ölçekli dikkat haritaları çıkarıldı ve BLEU-4 değeri arttı..." required></textarea>
                     </div>
 
                     <div class="form-group" style="margin-top: 0.75rem;">
