@@ -1,0 +1,16 @@
+{
+  "eski (maskeli görüntülerle eğitilmiş)": {
+    "goruntu_sayisi": 2354,
+    "dice_ort": 48.79,
+    "dice_medyan": 48.84,
+    "iou_ort": 32.68,
+    "maske_orani_ort": 91.9
+  },
+  "yeni (ham röntgenle eğitilmiş)": {
+    "goruntu_sayisi": 2354,
+    "dice_ort": 96.68,
+    "dice_medyan": 97.95,
+    "iou_ort": 93.92,
+    "maske_orani_ort": 30.4
+  }
+}

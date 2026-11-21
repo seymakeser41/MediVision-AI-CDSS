@@ -15,9 +15,9 @@ document.addEventListener("DOMContentLoaded", () => {
             badgeClass: "badge-v3",
             tag: "49 Mekansal Bölge & Çapraz Dikkat",
             title: "YOLO11-seg + DenseNet-121 + Transformer Decoder",
-            desc: "YOLOv11 ile %94.6 Dice kesinlikli akciğer izolasyonu yapılır. DenseNet-121 omurgası 49 uzamsal bölge özniteliği çıkarır; 8 başlıklı Transformer Çapraz Dikkat (Cross-Attention) mekanizması ile en yüksek klinik doğruluk, BLEU-4 ve ROUGE-L skorlarını üretir.",
+            desc: "YOLOv11 ile %96.7 Dice kesinlikli akciğer izolasyonu yapılır. DenseNet-121 omurgası 49 uzamsal bölge özniteliği çıkarır; 8 başlıklı Transformer Çapraz Dikkat (Cross-Attention) mekanizması ile en yüksek klinik doğruluk, BLEU-4 ve ROUGE-L skorlarını üretir.",
             pills: [
-                { icon: "shield-check", text: "%94.6 Dice ROI" },
+                { icon: "shield-check", text: "%96.7 Dice ROI" },
                 { icon: "zap", text: "Cross-Attention" },
                 { icon: "award", text: "En Yüksek BLEU-4 (%14.6)" }
             ]
@@ -787,7 +787,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             elements.loadingStageTitle.textContent = "1/3 YOLO Lezyon/Akciğer Bölütlemesi Yapılıyor...";
-            elements.loadingStageDesc.textContent = "YOLOv11-seg derin öğrenme modeli akciğer dokusunu tespit edip maskeliyor (%94.6 Dice).";
+            elements.loadingStageDesc.textContent = "YOLOv11-seg derin öğrenme modeli akciğer dokusunu tespit edip maskeliyor (%96.7 Dice).";
 
             const res = await fetch("/api/analyze", {
                 method: "POST",
@@ -1591,7 +1591,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         decoder: document.getElementById("inpExpDec").value.trim() || "Transformer"
                     },
                     metrics: {
-                        dice: document.getElementById("inpExpDice").value.trim() || "%94.6",
+                        dice: document.getElementById("inpExpDice").value.trim() || "%96.7",
                         bleu4: document.getElementById("inpExpBleu4").value.trim() || "%14.0",
                         rougeL: document.getElementById("inpExpRougeL").value.trim() || "%40.0",
                         top1_acc: document.getElementById("inpExpTop1").value.trim() || "%80.0",

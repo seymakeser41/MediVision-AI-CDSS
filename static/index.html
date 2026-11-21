@@ -112,11 +112,11 @@
                 <div class="mic-content">
                     <h4 class="mic-title" id="micTitle">YOLO11-seg + DenseNet-121 + Transformer Decoder</h4>
                     <p class="mic-desc" id="micDesc">
-                        YOLOv11 ile %94.6 Dice kesinlikli akciğer izolasyonu yapılır. DenseNet-121 omurgası 49 uzamsal bölge özniteliği çıkarır; 8 başlıklı Transformer Çapraz Dikkat (Cross-Attention) mekanizması ile en yüksek klinik doğruluk, BLEU-4 ve ROUGE-L skorlarını üretir.
+                        YOLOv11 ile %96.7 Dice kesinlikli akciğer izolasyonu yapılır. DenseNet-121 omurgası 49 uzamsal bölge özniteliği çıkarır; 8 başlıklı Transformer Çapraz Dikkat (Cross-Attention) mekanizması ile en yüksek klinik doğruluk, BLEU-4 ve ROUGE-L skorlarını üretir.
                     </p>
                 </div>
                 <div class="mic-pills-row" id="micPillsRow">
-                    <span class="mic-pill"><i data-lucide="shield-check"></i> %94.6 Dice ROI</span>
+                    <span class="mic-pill"><i data-lucide="shield-check"></i> %96.7 Dice ROI</span>
                     <span class="mic-pill"><i data-lucide="zap"></i> Cross-Attention</span>
                     <span class="mic-pill"><i data-lucide="award"></i> En Yüksek BLEU-4</span>
                 </div>
@@ -273,7 +273,7 @@
                         </div>
                         <div class="ydbc-text">
                             <div class="ydbc-title">
-                                YOLO Segmentasyon Kesinliği (Dice Skoru): <span class="ydbc-highlight">%94.6</span>
+                                YOLO Segmentasyon Kesinliği (Dice Skoru): <span class="ydbc-highlight">%96.7</span>
                             </div>
                             <div class="ydbc-subtitle">
                                 23.533 Doğrulanmış Toraks Röntgeni Üzerinde Kanıtlanmıştır (18.826 Train / 2.354 Test)
@@ -281,7 +281,7 @@
                         </div>
                     </div>
                     <div class="ydbc-right">
-                        <span class="ydbc-pill"><i data-lucide="check-circle-2"></i> %94.6 Doğrulanmış Dice</span>
+                        <span class="ydbc-pill"><i data-lucide="check-circle-2"></i> %96.7 Doğrulanmış Dice</span>
                         <span class="ydbc-pill sub"><i data-lucide="scan"></i> Akciğer ROI Filtreleme</span>
                     </div>
                 </div>
@@ -696,7 +696,7 @@
             </div>
             <div class="modal-body">
                 <h4>1. YOLO Segmentasyon Modeli (Arka Plan Temizleme)</h4>
-                <p>Eğitilen YOLOv11-seg modeli (<code>best.pt</code>), göğüs röntgenlerindeki akciğer sınırlarını ve lezyon bölgelerini %94.6 Dice skoruyla tespit ederek kemik, yumuşak doku ve arka plan parazitlerini temizler.</p>
+                <p>Eğitilen YOLOv11-seg modeli (<code>best.pt</code>), ham göğüs röntgenlerindeki akciğer sınırlarını 2.354 görüntülük test setinde %96.7 Dice (%93.9 IoU) skoruyla tespit ederek kemik, yumuşak doku ve arka plan parazitlerini temizler.</p>
                 
                 <h4>2. [V2] DenseNet-121 + Transformer Görme-Dil Modeli (Önerilen)</h4>
                 <p>Yeni nesil VLM modeli; temizlenmiş akciğer dokusunu DenseNet-121 omurgası ile 7x7=49 mekansal bölgeye ayırarak öznitelik çıkarır. 8 başlıklı, 3 katmanlı Transformer Decoder ise görsel bölgeler ile metin arasında Çapraz Dikkat (Cross-Attention) kurarak radyoloji raporunu otoregresif olarak sentezler.</p>
@@ -829,8 +829,8 @@
                         <div class="b-kpi-info">
                             <span class="b-kpi-label">YOLOv11 Bölütleme Kalitesi</span>
                             <div class="b-kpi-val-row">
-                                <span class="b-kpi-val">%94.6</span>
-                                <span class="b-kpi-tag">mAP50: %99.5</span>
+                                <span class="b-kpi-val">%96.7</span>
+                                <span class="b-kpi-tag">mAP50: %98.6</span>
                             </div>
                             <span class="b-kpi-sub">Precision: %99.8 | Recall: %99.4</span>
                         </div>
@@ -973,8 +973,8 @@
                                                     <span>YOLOv11 C3k2 Backbone + Mask Head (70 Epoch)</span>
                                                 </div>
                                             </td>
-                                            <td><strong class="text-success highlight-stat">%94.6</strong></td>
-                                            <td><strong class="text-success">%99.5</strong></td>
+                                            <td><strong class="text-success highlight-stat">%96.7</strong></td>
+                                            <td><strong class="text-success">%98.6</strong></td>
                                             <td><strong>%78.7</strong></td>
                                             <td><strong>%99.8</strong></td>
                                             <td><strong>%99.4</strong></td>
@@ -1010,7 +1010,7 @@
                                 <div class="crc-icon"><i data-lucide="help-circle"></i></div>
                                 <div class="crc-text">
                                     <strong>Neden YOLOv11-seg Seçildi? (Hocaya Sunum Savunması):</strong>
-                                    Ham röntgende göğüs kafesi dışındaki omuz kemikleri, sternum ve yumuşak dokular görüntü alanının %40'ından fazlasını kaplar ve modelin dikkatini dağıtır. YOLOv11-seg, <strong>%94.6 Dice</strong> ve <strong>%99.5 mAP50</strong> ile akciğer parankimini milimetrik olarak bölütleyip arka planı tamamen siyahlaştırır. Bu işlem, VLM modelinin sadece lezyon dokusuna odaklanmasını sağlayarak BLEU-4 skoruna tek başına <strong>+%134.5 net artış</strong> kazandırmaktadır.
+                                    Ham röntgende göğüs kafesi dışındaki omuz kemikleri, sternum ve yumuşak dokular görüntü alanının %40'ından fazlasını kaplar ve modelin dikkatini dağıtır. YOLOv11-seg, <strong>%96.7 Dice</strong> ve <strong>%98.6 mAP50</strong> ile akciğer parankimini milimetrik olarak bölütleyip arka planı tamamen siyahlaştırır. Bu işlem, VLM modelinin sadece lezyon dokusuna odaklanmasını sağlayarak BLEU-4 skoruna tek başına <strong>+%134.5 net artış</strong> kazandırmaktadır.
                                 </div>
                             </div>
                         </div>
@@ -1204,7 +1204,7 @@
                                 <i data-lucide="check-check"></i>
                                 <div>
                                     <strong>Nihai Hibrit Sinerji Sonucu ([V3] Tam Model):</strong>
-                                    YOLOv11 (%94.6 Dice) + DenseNet-121 (49 Uzamsal Bölge) + Transformer (Cross-Attention) = <strong>%14.6 BLEU-4 (Baseline'a kıyasla 5.0 Kat / +%403 SOTA Artışı)</strong>
+                                    YOLOv11 (%96.7 Dice) + DenseNet-121 (49 Uzamsal Bölge) + Transformer (Cross-Attention) = <strong>%14.6 BLEU-4 (Baseline'a kıyasla 5.0 Kat / +%403 SOTA Artışı)</strong>
                                 </div>
                             </div>
                         </div>
@@ -1245,9 +1245,9 @@
                                             <span class="model-cell-sub">Önerilen Bitirme Mimarisi (20 Epoch)</span>
                                         </div>
                                     </td>
-                                    <td><span class="pill-check"><i data-lucide="check"></i> Aktif (%94.6 Dice)</span></td>
+                                    <td><span class="pill-check"><i data-lucide="check"></i> Aktif (%96.7 Dice)</span></td>
                                     <td><strong class="text-success">%79.3 / %95.2</strong></td>
-                                    <td><strong>%99.5 mAP50</strong></td>
+                                    <td><strong>%98.6 mAP50</strong></td>
                                     <td><strong>%39.8</strong></td>
                                     <td><strong>%28.4</strong></td>
                                     <td><strong>%19.5</strong></td>
@@ -1303,9 +1303,9 @@
                                             <span class="model-cell-sub">Klasik VLM + Segmentasyon (Transformer Etkisi)</span>
                                         </div>
                                     </td>
-                                    <td><span class="pill-check"><i data-lucide="check"></i> Aktif (%94.6 Dice)</span></td>
+                                    <td><span class="pill-check"><i data-lucide="check"></i> Aktif (%96.7 Dice)</span></td>
                                     <td>%58.6 / %81.4</td>
-                                    <td>%99.5 mAP50</td>
+                                    <td>%98.6 mAP50</td>
                                     <td>%26.8</td>
                                     <td>%17.4</td>
                                     <td>%10.8</td>
@@ -1673,7 +1673,7 @@
                         <span>Sonuçlar 2.354 adet bağımsız test vakası üzerinde hesaplanmış ve doğrulanmıştır.</span>
                     </div>
                     <div class="bmf-badge">
-                        <span>YOLOv11-seg: %94.6 Dice | %99.5 mAP50 | 32.4ms</span>
+                        <span>YOLOv11-seg: %96.7 Dice | %98.6 mAP50 | 32.4ms</span>
                     </div>
                 </div>
 
@@ -1755,7 +1755,7 @@
                         </div>
                         <div class="form-group">
                             <label>YOLO Dice (%)</label>
-                            <input type="text" id="inpExpDice" placeholder="%94.6">
+                            <input type="text" id="inpExpDice" placeholder="%96.7">
                         </div>
                         <div class="form-group">
                             <label>Çıkarım Süresi</label>

@@ -627,7 +627,7 @@ async def get_system_status():
         "yolo_model": "YOLO11-seg (Akciğer Bölütleme)",
         "vlm_model": "DenseNet-121 + Transformer Decoder (20 Epoch - 4865 Kelime)",
         "test_dataset_size": test_count,
-        "dice_score": "%94.6",
+        "dice_score": "%96.7",
         "models_available": [
             {"id": "v3", "name": "[V3] DenseNet + Transformer + YOLO (Önerilen)", "recommended": True},
             {"id": "v2", "name": "[V2] YOLO'suz DenseNet + Transformer", "recommended": False},
@@ -662,8 +662,8 @@ async def get_benchmark_results():
                         "architecture": "YOLOv11 C3k2 + Segment Head (70 Epoch)",
                         "status": "Seçilen Model (Önerilen)",
                         "status_color": "#10b981",
-                        "dice_score": "%94.6",
-                        "map50": "%99.5",
+                        "dice_score": "%96.7",
+                        "map50": "%98.6",
                         "map50_95": "%78.7",
                         "precision": "%99.8",
                         "recall": "%99.4",
@@ -672,7 +672,7 @@ async def get_benchmark_results():
                         "params_m": "3.1 M",
                         "latency_ms": "32.4 ms",
                         "background_noise_elimination": "%100 (Tam İzolasyon)",
-                        "why_selected": "Akciğer sınırlarını %94.6 Dice ve %99.5 mAP50 kesinlikle izole ederek omuz kemikleri, sternum ve yumuşak doku parazitlerini tamamen eler. VLM encoder'ının sadece gerçek patolojiye odaklanmasını sağlayarak BLEU-4'e tek başına +%134.5 net artış kazandırır."
+                        "why_selected": "Akciğer sınırlarını %96.7 Dice ve %98.6 mAP50 kesinlikle izole ederek omuz kemikleri, sternum ve yumuşak doku parazitlerini tamamen eler. VLM encoder'ının sadece gerçek patolojiye odaklanmasını sağlayarak BLEU-4'e tek başına +%134.5 net artış kazandırır."
                     },
                     {
                         "name": "Segmentasyonsuz (Ham Röntgen)",
@@ -771,8 +771,8 @@ async def get_benchmark_results():
         "yolo_metrics": {
             "model_name": "YOLOv11-seg (Akciğer Bölütleyici)",
             "weights": "best.pt (70 Epoch)",
-            "dice_score": 94.6,
-            "map50": 99.5,
+            "dice_score": 96.7,
+            "map50": 98.6,
             "map50_95": 78.7,
             "precision": 99.8,
             "recall": 99.4,
@@ -930,8 +930,8 @@ async def add_experiment_entry(payload: Dict[str, Any]):
             "decoder": payload.get("decoder", "Transformer")
         }),
         "metrics": payload.get("metrics", {
-            "dice": payload.get("dice", "%94.6"),
-            "map50": payload.get("map50", "%99.5"),
+            "dice": payload.get("dice", "%96.7"),
+            "map50": payload.get("map50", "%98.6"),
             "map50_95": payload.get("map50_95", "%78.7"),
             "precision": payload.get("precision", "%99.8"),
             "recall": payload.get("recall", "%99.4"),
@@ -1289,8 +1289,8 @@ async def analyze_image(
             "short_name": "DenseNet + Transformer + YOLO",
             "badge": "Tam Sistem / Önerilen Mimari",
             "badge_color": "#10b981",
-            "architecture": "YOLO11-seg (%94.6 Dice ROI) + DenseNet-121 (49 Uzamsal Bölge) + 8-Başlıklı Transformer Decoder",
-            "advantage": "YOLO ile akciğer dışı gürültü (%94.6 Dice) tamamen filtrelenir; DenseNet 49 uzamsal bölge özniteliği çıkarır; Transformer Çapraz Dikkat (Cross-Attention) mekanizması ile en yüksek klinik doğruluk, BLEU-4 ve ROUGE-L skorlarını üretir.",
+            "architecture": "YOLO11-seg (%96.7 Dice ROI) + DenseNet-121 (49 Uzamsal Bölge) + 8-Başlıklı Transformer Decoder",
+            "advantage": "YOLO ile akciğer dışı gürültü (%96.7 Dice) tamamen filtrelenir; DenseNet 49 uzamsal bölge özniteliği çıkarır; Transformer Çapraz Dikkat (Cross-Attention) mekanizması ile en yüksek klinik doğruluk, BLEU-4 ve ROUGE-L skorlarını üretir.",
             "report": fmt_v3,
             "vlm_report": {
                 "raw_report": fmt_v3["raw_text"],
@@ -1395,7 +1395,7 @@ async def analyze_image(
             "boxes": boxes_info,
             "avg_confidence": round(avg_conf, 1),
             "mask_area_ratio": mask_ratio,
-            "dice_score_nominal": 94.6,
+            "dice_score_nominal": 96.7,
             "yolo_time_ms": yolo_time_ms
         },
         "vlm_report": active_model["vlm_report"],

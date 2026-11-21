@@ -30,7 +30,7 @@ Klinik karar destek sistemlerinde hasta mahremiyeti ve tıbbi veri güvenliği e
 |                                    MEDIVISION AI PIPELINE                               |
 +-----------------------------------------------------------------------------------------+
 |                                                                                         |
-|  [PA Grafi] ---> [YOLOv11-seg] ---> Akciğer İzolasyonu (%94.6 Dice)                    |
+|  [PA Grafi] ---> [YOLOv11-seg] ---> Akciğer İzolasyonu (%96.7 Dice)                    |
 |                        |                                                                |
 |                        v                                                                |
 |             [Arka Plan Gürültüsü Filtrelendi: Kemik & Yumuşak Doku Elendi]              |
@@ -59,6 +59,21 @@ Sistemde şeffaf klinik karar destek amacıyla 4 farklı model eş zamanlı olar
 | **[V2]** | DenseNet-121 + Transformer | ❌ Ham Görüntü | %9.7 | %33.6 | 14.5 | Ablasyon: YOLO'nun +%50.5 net katkısı |
 | **[V1]** | ResNet-50 + LSTM + YOLO | ✅ Aktif | %6.8 | %29.9 | 22.6 | Ablasyon: Transformer'ın +%114 net katkısı |
 | **[V0]** | ResNet-50 + LSTM (Baseline) | ❌ Ham Görüntü | %2.9 | %22.4 | 46.5 | Temel Model / Başlangıç Referansı |
+
+---
+
+### YOLO11-seg Akciğer Bölütleme: Veri Hatası ve Düzeltme
+
+İlk YOLO eğitiminde (`hazirlik.py`) görüntüler, akciğeri **önceden ayrılmış** ve arka planı siyaha boyanmış kopyalardan alınmıştı. Model bu yüzden "siyah zemin üzerindeki parlak bölgeyi" bulmayı öğrendi; ham röntgende ise görüntünün neredeyse tamamını maskeliyordu. Etiketler (akciğer poligonları) doğruydu.
+
+Düzeltme (`hazirlik_yolo_ham.py` → `train_yolo_ham.py`): aynı etiketler ve aynı train/val/test ayrımı korunarak görüntüler **ham röntgenlerle** değiştirildi, model aynı hiperparametrelerle yeniden eğitildi. Değerlendirme (`yolo_dice_ham.py`) 2.354 ham test röntgeninde yapılmıştır:
+
+| Model | Dice | IoU | Ort. Maske Alanı |
+| :--- | :---: | :---: | :---: |
+| Eski (maskeli görüntülerle eğitilmiş) | %48.8 | %32.7 | %91.9 |
+| **Yeni (ham röntgenle eğitilmiş)** | **%96.7** | **%93.9** | %30.4 |
+
+Doğrulama setinde maske mAP50: %98.6, mAP50-95: %92.9 (58 epoch).
 
 ---
 
