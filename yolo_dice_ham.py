@@ -2,11 +2,9 @@
 YOLO11-seg akciğer modellerini HAM röntgen test setinde Dice / IoU ile değerlendirir.
 
 Kullanım:
-    python yolo_dice_ham.py                     # eski ve yeni modeli karşılaştırır
+    python yolo_dice_ham.py                     # ham röntgenle eğitilmiş modeli ölçer
     python yolo_dice_ham.py --limit 300         # hızlı deneme (ilk 300 test görüntüsü)
 
-Not: Eski model (yolo_lezyon_seg-2) akciğeri önceden ayrılmış görüntülerle eğitildiği için
-burada ham röntgende değerlendirilir; uygulamada karşılaştığı gerçek durum budur.
 """
 import argparse
 import json
@@ -19,9 +17,7 @@ from ultralytics import YOLO
 BASE = Path(__file__).resolve().parent
 TEST_IMG = Path(r"C:\Users\Seyma\Desktop\YOLO_DATASET_HAM\images\test")
 TEST_LBL = Path(r"C:\Users\Seyma\Desktop\YOLO_DATASET_HAM\labels\test")
-MODELLER = {
-    "eski (maskeli görüntülerle eğitilmiş)": BASE / "runs/segment/Medikal_Vision/yolo_lezyon_seg-2/weights/best.pt",
-}
+MODELLER = {}
 _yeni = sorted(BASE.glob("runs/segment/Medikal_Vision/yolo_akciger_seg_ham*/weights/best.pt"),
                key=lambda p: p.stat().st_mtime)
 if _yeni:

@@ -1,17 +1,12 @@
 {
   "yolo_seg": {
     "tur": "bolutleme",
-    "tarih": "2026-11-21T17:15:54",
+    "tarih": "2026-11-22T11:24:28",
     "dice": 96.68,
     "dice_medyan": 97.95,
     "iou": 93.92,
     "maske_orani": 30.4,
     "goruntu_sayisi": 2354,
-    "eski_model": {
-      "dice": 48.79,
-      "iou": 32.68,
-      "maske_orani": 91.9
-    },
     "agirlik": "runs\\segment\\Medikal_Vision\\yolo_akciger_seg_ham-2\\weights\\best.pt",
     "epoch": 58,
     "epoch_toplam": 58,
@@ -34,12 +29,12 @@
     "benzersiz_rapor_orani": 0.98,
     "ort_uzunluk": 60.8,
     "ref_ort_uzunluk": 86.5,
-    "ort_sure_ms": 32.7,
+    "ort_sure_ms": 30.1,
     "yolo_sure_ms": null,
     "agirlik": "vlm_rapor_model_epoch_20.pth",
     "epoch": null,
     "epoch_toplam": null,
-    "tarih": "2026-11-21T17:26:04"
+    "tarih": "2026-11-22T11:43:36"
   },
   "yolo_densenet_transformer": {
     "tur": "rapor",
@@ -55,11 +50,53 @@
     "benzersiz_rapor_orani": 95.33,
     "ort_uzunluk": 57.7,
     "ref_ort_uzunluk": 86.5,
-    "ort_sure_ms": 183.8,
-    "yolo_sure_ms": 16.1,
+    "ort_sure_ms": 180.0,
+    "yolo_sure_ms": 16.4,
     "agirlik": "vlm_transformer_epoch_20.pth",
     "epoch": null,
     "epoch_toplam": null,
-    "tarih": "2026-11-21T17:26:07"
+    "tarih": "2026-11-22T11:43:39"
+  },
+  "yolo_resnet_lstm": {
+    "tur": "rapor",
+    "goruntu_sayisi": 2354,
+    "bleu1": 26.38,
+    "bleu2": 15.76,
+    "bleu3": 11.03,
+    "bleu4": 8.44,
+    "rouge1": 32.96,
+    "rouge2": 12.09,
+    "rougeL": 24.24,
+    "meteor": null,
+    "benzersiz_rapor_orani": 2.21,
+    "ort_uzunluk": 63.0,
+    "ref_ort_uzunluk": 86.5,
+    "ort_sure_ms": 32.7,
+    "yolo_sure_ms": 16.4,
+    "agirlik": "modeller/yolo_resnet_lstm/son.pth",
+    "epoch": 50,
+    "epoch_toplam": 50,
+    "tarih": "2026-11-22T11:43:32"
+  },
+  "densenet_transformer": {
+    "tur": "rapor",
+    "goruntu_sayisi": 2354,
+    "bleu1": 33.07,
+    "bleu2": 20.89,
+    "bleu3": 14.4,
+    "bleu4": 10.59,
+    "rouge1": 39.92,
+    "rouge2": 16.39,
+    "rougeL": 29.19,
+    "meteor": null,
+    "benzersiz_rapor_orani": 99.87,
+    "ort_uzunluk": 66.7,
+    "ref_ort_uzunluk": 86.5,
+    "ort_sure_ms": 200.3,
+    "yolo_sure_ms": null,
+    "agirlik": "modeller/densenet_transformer/son.pth",
+    "epoch": 50,
+    "epoch_toplam": 50,
+    "tarih": "2026-11-22T11:43:42"
   }
 }

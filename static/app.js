@@ -725,7 +725,6 @@ document.addEventListener("DOMContentLoaded", () => {
         // ---- 1. Bölütleme tablosu
         if (elements.benchSegTable && seg) {
             const r = seg.sonuc || {};
-            const eski = r.eski_model;
             elements.benchSegTable.innerHTML = `
                 <thead><tr>
                     <th>#</th><th>Model</th><th>Eğitim Girdisi</th><th>Dice</th><th>IoU</th><th>Precision</th>
@@ -742,12 +741,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         <td>${r.epoch ? `${r.epoch} / ${r.epoch_toplam}` : "-"}</td>
                         <td>${r.goruntu_sayisi ?? "-"}</td>
                     </tr>
-                    ${eski ? `<tr class="bench-row-muted">
-                        <td>-</td>
-                        <td><div class="model-cell"><strong>Eski YOLO11-seg (hatalı veri)</strong><span class="model-cell-sub">Akciğeri önceden ayrılmış görüntülerle eğitilmişti; ham röntgende tüm görüntüyü maskeliyordu.</span></div></td>
-                        <td>Maskeli görüntü</td><td>${fmtPct(eski.dice)}</td><td>${fmtPct(eski.iou)}</td>
-                        <td>-</td><td>-</td><td>-</td><td>-</td><td>${fmtPct(eski.maske_orani)}</td><td>-</td><td>${r.goruntu_sayisi ?? "-"}</td>
-                    </tr>` : ""}
                 </tbody>`;
         }
 
@@ -772,7 +765,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         <code class="bench-cmd">python degerlendir_rapor_modelleri.py --model ${escapeHtml(m.id)}</code>`;
             }
             const ep = m.sonuc.epoch ? ` · ${m.sonuc.epoch}/${m.sonuc.epoch_toplam} epoch` : "";
-            return `<span class="bench-status ok"><i data-lucide="check"></i> ${m.sonuc.goruntu_sayisi} görüntü${ep}</span>`;
+            const secim = m.sonuc.secim ? `<span class="model-cell-sub">${escapeHtml(m.sonuc.secim)}</span>` : "";
+            return `<span class="bench-status ok"><i data-lucide="check"></i> ${m.sonuc.goruntu_sayisi} görüntü${ep}</span>${secim}`;
         };
         if (elements.benchReportTable) {
             elements.benchReportTable.innerHTML = `

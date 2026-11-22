@@ -34,7 +34,7 @@ AYARLAR = {
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, help="model_kayitlari.json'daki id")
-    ap.add_argument("--epochs", type=int, default=20)
+    ap.add_argument("--epochs", type=int, default=50)
     ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--workers", type=int, default=2)
     args = ap.parse_args()
@@ -72,7 +72,7 @@ def main():
              "veri_klasoru": str(goruntu_dir), "toplam_epoch": args.epochs, "batch": args.batch,
              "lr": ayar["lr"], "epoch_tamamlanan": 0, "loss_gecmisi": [],
              "baslangic": datetime.now().isoformat(timespec="seconds"), "bitis": None}
-    baslangic_epoch = 0
+    baslangic_epoch = 0  # kayıtlı durum (durum.pt) varsa aşağıda oradan okunur
     if durum_yolu.exists():
         durum = torch.load(durum_yolu, map_location=device, weights_only=False)
         model.load_state_dict(durum["model"])

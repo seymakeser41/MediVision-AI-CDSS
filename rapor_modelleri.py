@@ -69,8 +69,16 @@ def kayit_bul(model_id: str) -> Dict[str, Any]:
     raise KeyError(f"Model kaydı bulunamadı: {model_id}")
 
 
-def agirlik_yolu(kayit: Dict[str, Any]) -> Optional[Path]:
+def agirlik_yolu(kayit: Dict[str, Any], epoch: Optional[int] = None) -> Optional[Path]:
+    """Öncelik: doğrulamada seçilmiş modeller/<id>/best.pth (en_iyi_epoch_sec.py), yoksa kayıttaki ağırlık.
+    epoch verilirse kayıttaki epoch_deseni ile o epoch'un dosyası."""
+    if epoch is None:
+        best = BASE_DIR / "modeller" / kayit["id"] / "best.pth"
+        if best.exists():
+            return best
     yol = kayit.get("agirlik")
+    if epoch is not None:
+        yol = kayit.get("epoch_deseni", "").replace("{n}", str(epoch)) or None
     if not yol:
         return None
     p = BASE_DIR / yol
@@ -82,6 +90,16 @@ def sonuclari_yukle() -> Dict[str, Any]:
         with open(SONUC_DOSYASI, "r", encoding="utf-8") as f:
             return json.load(f)
     return {}
+
+
+def dogrulama_bilgisi(kayit: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """en_iyi_epoch_sec.py'nin seçtiği en iyi epoch bilgisi (best.pth mevcutsa)."""
+    p = BASE_DIR / "dogrulama_sonuclari.json"
+    if not p.exists() or not (BASE_DIR / "modeller" / kayit["id"] / "best.pth").exists():
+        return None
+    with open(p, "r", encoding="utf-8") as f:
+        bilgi = json.load(f).get(kayit["id"])
+    return bilgi if bilgi and "en_iyi_epoch" in bilgi else None
 
 
 def egitim_bilgisi(kayit: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -106,8 +124,8 @@ def model_olustur(mimari: str) -> torch.nn.Module:
     raise ValueError(f"Bilinmeyen mimari: {mimari}")
 
 
-def model_yukle(kayit: Dict[str, Any], device: torch.device) -> Optional[torch.nn.Module]:
-    yol = agirlik_yolu(kayit)
+def model_yukle(kayit: Dict[str, Any], device: torch.device, epoch: Optional[int] = None) -> Optional[torch.nn.Module]:
+    yol = agirlik_yolu(kayit, epoch)
     if yol is None:
         return None
     model = model_olustur(kayit["mimari"]).to(device)
@@ -165,12 +183,10 @@ def metni_tokenle(metin: str) -> List[str]:
 
 # ------------------------------------------------------------------ YOLO
 def yolo_agirlik_yolu() -> str:
-    """Önce ham röntgenle eğitilmiş en yeni model, sonra ana dizindeki best.pt, en son eski model."""
+    """Ham röntgenle eğitilmiş en yeni akciğer modeli; yoksa ana dizindeki best.pt (Drive'dan indirilen).
+    Eski 'yolo_lezyon_seg' modeli hatalı veriyle eğitildiği için kullanılmaz."""
     ham = glob.glob(str(BASE_DIR / "runs" / "segment" / "Medikal_Vision" / "yolo_akciger_seg_ham*" / "weights" / "best.pt"))
-    adaylar = ([max(ham, key=os.path.getmtime)] if ham else []) + [
-        str(BASE_DIR / "best.pt"),
-        str(BASE_DIR / "runs" / "segment" / "Medikal_Vision" / "yolo_lezyon_seg-2" / "weights" / "best.pt"),
-    ]
+    adaylar = ([max(ham, key=os.path.getmtime)] if ham else []) + [str(BASE_DIR / "best.pt")]
     return next((p for p in adaylar if os.path.exists(p)), adaylar[-1])
 
 

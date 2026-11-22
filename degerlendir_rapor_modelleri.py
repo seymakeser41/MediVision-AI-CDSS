@@ -6,6 +6,8 @@ Kullanım:
     python degerlendir_rapor_modelleri.py                  # ağırlığı olan tüm modeller, tüm test seti (2.354)
     python degerlendir_rapor_modelleri.py --model resnet_lstm
     python degerlendir_rapor_modelleri.py --limit 200      # hızlı deneme
+    python degerlendir_rapor_modelleri.py --epoch 20       # tüm modelleri 20. epoch ağırlığıyla ölç
+                                                           # (eşit epoch karşılaştırması -> model_sonuclari_epoch20.json)
 
 Akış web uygulamasıyla aynıdır:
     ham test röntgeni -> (bölütlemeli modellerde) YOLO akciğer maskesi -> rapor modeli -> metrikler
@@ -38,6 +40,16 @@ def meteor_fonksiyonu():
         return None
 
 
+def egitim_epoch(kayit):
+    """egitim_bilgisi.json'u olmayan eski modeller için: diskteki en büyük epoch dosyası."""
+    desen = kayit.get("epoch_deseni")
+    if not desen:
+        return None
+    n = [int(p.stem.rsplit("_", 1)[-1]) for p in rm.BASE_DIR.glob(desen.replace("{n}", "*"))
+         if p.stem.rsplit("_", 1)[-1].isdigit()]
+    return max(n) if n else None
+
+
 def yuzde(x):
     return round(float(x) * 100, 2)
 
@@ -49,12 +61,9 @@ def yolo_sonuclari():
     if dice_dosyasi.exists():
         d = json.loads(dice_dosyasi.read_text(encoding="utf-8"))
         yeni = next((v for k, v in d.items() if k.startswith("yeni")), None)
-        eski = next((v for k, v in d.items() if k.startswith("eski")), None)
         if yeni:
             sonuc.update({"dice": yeni["dice_ort"], "dice_medyan": yeni["dice_medyan"], "iou": yeni["iou_ort"],
                           "maske_orani": yeni["maske_orani_ort"], "goruntu_sayisi": yeni["goruntu_sayisi"]})
-        if eski:
-            sonuc["eski_model"] = {"dice": eski["dice_ort"], "iou": eski["iou_ort"], "maske_orani": eski["maske_orani_ort"]}
     agirlik = rm.yolo_agirlik_yolu()
     sonuc["agirlik"] = str(agirlik).replace(str(rm.BASE_DIR) + "\\", "")
     csv_yolu = rm.BASE_DIR / sonuc["agirlik"]
@@ -75,11 +84,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", action="append", help="yalnızca bu model(ler) (tekrarlanabilir)")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--epoch", type=int, default=None, help="her modeli bu epoch'un ağırlığıyla ölç (ayrı dosyaya yazılır)")
     args = ap.parse_args()
+    sonuc_dosyasi = rm.SONUC_DOSYASI if args.epoch is None else rm.BASE_DIR / f"model_sonuclari_epoch{args.epoch}.json"
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     kayitlar = [k for k in rm.kayitlari_yukle() if not args.model or k["id"] in args.model]
-    sonuclar = rm.sonuclari_yukle()
+    sonuclar = json.loads(sonuc_dosyasi.read_text(encoding="utf-8")) if sonuc_dosyasi.exists() else {}
 
     if any(k["tur"] == "bolutleme" for k in kayitlar):
         sonuclar["yolo_seg"] = yolo_sonuclari()
@@ -89,14 +100,14 @@ def main():
     for k in kayitlar:
         if k["tur"] != "rapor":
             continue
-        m = rm.model_yukle(k, device)
+        m = rm.model_yukle(k, device, args.epoch)
         if m is None:
-            print(f"[atlandı] {k['ad']}: ağırlık yok ({k.get('agirlik')}) - önce eğitilmeli")
+            print(f"[atlandı] {k['ad']}: ağırlık yok ({rm.agirlik_yolu(k, args.epoch) or k.get('agirlik')}) - önce eğitilmeli")
             continue
         modeller.append((k, m))
-        print(f"[yüklendi] {k['ad']}")
+        print(f"[yüklendi] {k['ad']} <- {rm.agirlik_yolu(k, args.epoch).name}")
     if not modeller:
-        rm.SONUC_DOSYASI.write_text(json.dumps(sonuclar, ensure_ascii=False, indent=2), encoding="utf-8")
+        sonuc_dosyasi.write_text(json.dumps(sonuclar, ensure_ascii=False, indent=2), encoding="utf-8")
         print("Değerlendirilecek rapor modeli yok.")
         return
 
@@ -142,6 +153,7 @@ def main():
         hyp = tahminler[k["id"]]
         r = [scorer.score(" ".join(a), " ".join(b)) for a, b in zip(referanslar, hyp)]
         bilgi = rm.egitim_bilgisi(k)
+        dogrulama = rm.dogrulama_bilgisi(k) if args.epoch is None else None
         sonuc = {
             "tur": "rapor",
             "goruntu_sayisi": len(hyp),
@@ -158,17 +170,20 @@ def main():
             "ref_ort_uzunluk": round(float(np.mean([len(x) for x in referanslar])), 1),
             "ort_sure_ms": round(float(np.mean(sureler[k["id"]])), 1),
             "yolo_sure_ms": round(float(np.mean(yolo_sureleri)), 1) if k.get("bolutleme") and yolo_sureleri else None,
-            "agirlik": k.get("agirlik"),
-            "epoch": bilgi["epoch_tamamlanan"] if bilgi else None,
-            "epoch_toplam": bilgi["toplam_epoch"] if bilgi else None,
+            "agirlik": rm.agirlik_yolu(k, args.epoch).relative_to(rm.BASE_DIR).as_posix(),
+            "epoch": args.epoch or (dogrulama["en_iyi_epoch"] if dogrulama else
+                                    (bilgi["epoch_tamamlanan"] if bilgi else egitim_epoch(k))),
+            "epoch_toplam": bilgi["toplam_epoch"] if bilgi else egitim_epoch(k),
+            "secim": (f"doğrulamada en iyi ({dogrulama['olcut']})" if dogrulama and not args.epoch
+                      else (f"sabit epoch {args.epoch}" if args.epoch else "son epoch")),
             "tarih": datetime.now().isoformat(timespec="seconds"),
         }
         sonuclar[k["id"]] = sonuc
         print(f"\n{k['ad']}: " + ", ".join(f"{a}={sonuc[a]}" for a in
               ("bleu1", "bleu4", "rouge1", "rougeL", "meteor", "benzersiz_rapor_orani", "ort_uzunluk", "ort_sure_ms")))
 
-    rm.SONUC_DOSYASI.write_text(json.dumps(sonuclar, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\nSonuçlar kaydedildi: {rm.SONUC_DOSYASI.name}")
+    sonuc_dosyasi.write_text(json.dumps(sonuclar, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\nSonuçlar kaydedildi: {sonuc_dosyasi.name}")
 
 
 if __name__ == "__main__":

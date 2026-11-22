@@ -25,6 +25,7 @@
       "mimari": "resnet_lstm",
       "egitim_girdisi": "maskeli",
       "agirlik": "modeller/yolo_resnet_lstm/son.pth",
+      "epoch_deseni": "modeller/yolo_resnet_lstm/epoch_{n}.pth",
       "aciklama": "Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanmış görüntü kullanılır."
     },
     {
@@ -39,6 +40,7 @@
       "mimari": "resnet_lstm",
       "egitim_girdisi": "ham",
       "agirlik": "vlm_rapor_model_epoch_20.pth",
+      "epoch_deseni": "vlm_rapor_model_epoch_{n}.pth",
       "aciklama": "Ön bölütleme yok; ham röntgenle eğitilmiş ve ham röntgenle çalışır (temel model)."
     },
     {
@@ -53,6 +55,7 @@
       "mimari": "densenet_transformer",
       "egitim_girdisi": "maskeli",
       "agirlik": "vlm_transformer_epoch_20.pth",
+      "epoch_deseni": "vlm_transformer_epoch_{n}.pth",
       "aciklama": "Akciğeri ayrılmış görüntülerle eğitilmiş; çıkarımda YOLO maskesi uygulanmış görüntü kullanılır."
     },
     {
@@ -67,6 +70,7 @@
       "mimari": "densenet_transformer",
       "egitim_girdisi": "ham",
       "agirlik": "modeller/densenet_transformer/son.pth",
+      "epoch_deseni": "modeller/densenet_transformer/epoch_{n}.pth",
       "aciklama": "Ön bölütleme yok; ham röntgenle eğitilir ve ham röntgenle çalışır."
     }
   ]
