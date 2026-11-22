@@ -42,12 +42,14 @@ def meteor_fonksiyonu():
 
 def egitim_epoch(kayit):
     """egitim_bilgisi.json'u olmayan eski modeller için: diskteki en büyük epoch dosyası."""
-    desen = kayit.get("epoch_deseni")
-    if not desen:
-        return None
-    n = [int(p.stem.rsplit("_", 1)[-1]) for p in rm.BASE_DIR.glob(desen.replace("{n}", "*"))
-         if p.stem.rsplit("_", 1)[-1].isdigit()]
-    return max(n) if n else None
+    for desen in (kayit.get("epoch_deseni"), kayit.get("yedek_epoch_deseni")):
+        if not desen:
+            continue
+        n = [int(p.stem.rsplit("_", 1)[-1]) for p in rm.BASE_DIR.glob(desen.replace("{n}", "*"))
+             if p.stem.rsplit("_", 1)[-1].isdigit()]
+        if n:
+            return max(n)
+    return None
 
 
 def yuzde(x):

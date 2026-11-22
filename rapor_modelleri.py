@@ -76,13 +76,15 @@ def agirlik_yolu(kayit: Dict[str, Any], epoch: Optional[int] = None) -> Optional
         best = BASE_DIR / "modeller" / kayit["id"] / "best.pth"
         if best.exists():
             return best
-    yol = kayit.get("agirlik")
-    if epoch is not None:
-        yol = kayit.get("epoch_deseni", "").replace("{n}", str(epoch)) or None
-    if not yol:
-        return None
-    p = BASE_DIR / yol
-    return p if p.exists() else None
+    # Yeni eğitim (modeller/...) henüz yoksa önceki eğitimin dosyası yedek olarak kullanılır
+    if epoch is None:
+        adaylar = [kayit.get("agirlik"), kayit.get("yedek_agirlik")]
+    else:
+        adaylar = [d.replace("{n}", str(epoch)) for d in (kayit.get("epoch_deseni"), kayit.get("yedek_epoch_deseni")) if d]
+    for yol in adaylar:
+        if yol and (BASE_DIR / yol).exists():
+            return BASE_DIR / yol
+    return None
 
 
 def sonuclari_yukle() -> Dict[str, Any]:
