@@ -213,6 +213,27 @@ def format_medical_report(raw_tokens: List[str]) -> Dict[str, Any]:
     }
 
 
+def turkce_doktor_raporu(metin: str) -> Optional[str]:
+    """Veri setindeki (noktalamalı, başlıklı) doktor raporunu bölüm bölüm Türkçeye çevirir."""
+    if not metin:
+        return None
+    bolumler = rc.serbest_rapor_bolumleri(metin)
+    tum = [c for _, _, cumleler in bolumler for c in cumleler]
+    try:
+        ceviri = dict(zip(tum, CEVIRMEN.cevir(tum))) if tum else {}
+    except Exception as e:
+        print(f"[!] Doktor raporu çevrilemedi: {e}")
+        return None
+    parcalar = []
+    for en_baslik, tr_baslik, cumleler in bolumler:
+        govde = " ".join(ceviri[c] for c in cumleler)
+        if tr_baslik:
+            parcalar.append(f"{tr_baslik}:\n{govde}" if govde else f"{tr_baslik}:")
+        elif govde:
+            parcalar.append(govde)
+    return "\n\n".join(parcalar)
+
+
 def turkce_rapor_ekle(raporlar: List[Dict[str, Any]]) -> Optional[str]:
     """Birden çok raporun tüm cümlelerini tek seferde Türkçeye çevirir. Hata olursa mesaj döndürür."""
     tum = [c for r in raporlar for b in RAPOR_BOLUMLERI for c in r["cumleler_en"][b]]
@@ -987,6 +1008,7 @@ async def analyze_image(
     # Türkçe rapor: tüm modellerin cümleleri tek seferde yerel çeviri modeliyle çevrilir
     ceviri_t0 = time.time()
     ceviri_hatasi = turkce_rapor_ekle([m["_fmt"] for m in models_dict.values()])
+    gt_tr = turkce_doktor_raporu(ground_truth_report) if ground_truth_report and ceviri_hatasi is None else None
     ceviri_ms = int((time.time() - ceviri_t0) * 1000)
     for m in models_dict.values():
         fmt = m.pop("_fmt")
@@ -1036,6 +1058,7 @@ async def analyze_image(
         "ground_truth": {
             "has_ground_truth": bool(ground_truth_report),
             "report_text": ground_truth_report.strip() if ground_truth_report else None,
+            "report_text_tr": gt_tr,
             "metrics": active_model["metrics"]
         },
         "doctor_info": current_doctor,

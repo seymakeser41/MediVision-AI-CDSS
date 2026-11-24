@@ -28,7 +28,7 @@ _CUMLE_BASI = [
     "small", "large", "a left", "a right", "an et", "et tube", "endotracheal tube", "ng tube",
     "enteric tube", "nasogastric tube", "a nasogastric", "a picc", "right picc", "left picc",
     "picc line", "the picc", "a pacemaker", "pacemaker", "left sided pacer", "median sternotomy",
-    "sternotomy wires", "the osseous", "osseous structures", "there are no", "visualized osseous",
+    "sternotomy wires", "the osseous", "osseous structures", "bony structures", "the bony", "there are no", "visualized osseous",
     "the visualized", "the trachea", "the aorta", "atherosclerotic", "the stomach", "the tip",
     "tip of", "low lung volumes", "lungs are clear", "the right lung", "the left lung",
     "the remainder", "otherwise", "overall", "findings are", "these findings", "this may",
@@ -84,6 +84,10 @@ _KISALTMA = [
     (r"\blat\b", "lateral"),
     (r"\bhistory f\b", "history: female patient"),
     (r"\bhistory m\b", "history: male patient"),
+    (r"^f with\b", "female patient with"),
+    (r"^m with\b", "male patient with"),
+    (r"\b(\d+ ?)?f with\b", "female patient with"),
+    (r"\b(\d+ ?)?m with\b", "male patient with"),
     (r"\byear old\b", "year-old"),
     (r"\bleads\b", "pacing wires"),
     (r"\bpacer\b", "pacemaker"),
@@ -106,6 +110,10 @@ _DUZELTME = [
     (r"\bakciğer net\b", "akciğer temiz"),
     (r"\bmuayene\b", "tetkik"),
     (r"\bPA ve yanal\b", "PA ve lateral"),
+    (r"\bosseous yapı", "kemik yapı"),
+    (r"\bosseous\b", "kemik"),
+    (r"\bkayda değer değildir\b", "olağandır"),
+    (r"\bkayda değer değil\b", "olağan"),
     (r"\byanal grafi\b", "lateral grafi"),
     (r"\bkardiyo-?medi?y?astinal sil[uü]eti\b", "kardiyomediastinal gölgesi"),
     (r"\bkardiyo-?medi?y?astinal sil[uü]et\b", "kardiyomediastinal gölge"),
@@ -117,7 +125,11 @@ _DUZELTME = [
     (r"\bsil[uü]etler\b", "gölgeler"),
     (r"\bönemli bir aralık değişimi\b", "ara dönemde önemli bir değişiklik"),
     (r"\baralık değişimi\b", "ara dönem değişikliği"),
-    (r"\bkardiyopulmoner (işlem|süreç)\b", "kardiyopulmoner patoloji"),
+    (r"\b(kardiyopulmoner|intratorasik|intrathorasik) (işlem|süreç)\b", r"\1 patoloji"),
+    (r"\bbony\b", "kemik"),
+    (r"\byanal görünümleri\b", "lateral grafileri"),
+    (r"\byanal görüntüleri\b", "lateral grafileri"),
+    (r"\byanal görünüm\b", "lateral grafi"),
     (r"\bönceki çalışma\b", "önceki tetkik"),
     (r"\bçalışma ile karşılaştırıldığında\b", "önceki tetkik ile karşılaştırıldığında"),
     (r"\bçalışmasıyla karşılaştırıldığında\b", "önceki tetkik ile karşılaştırıldığında"),
@@ -178,6 +190,57 @@ def ingilizce_cumleler(bolum_metni: str) -> List[str]:
         c = _kisaltmalari_ac(c)
         if c:
             sonuc.append(c[0].upper() + c[1:] + ("" if c.endswith((".", ":")) else "."))
+    return sonuc
+
+
+# --------------------------------------------------------------- serbest metin (veri setindeki doktor raporu)
+_GT_BASLIKLAR = {
+    "FINAL REPORT": None,  # başlık olarak gösterilmez
+    "EXAMINATION": "TETKİK", "INDICATION": "KLİNİK ENDİKASYON", "HISTORY": "ÖYKÜ",
+    "CLINICAL HISTORY": "KLİNİK ÖYKÜ", "REASON FOR EXAMINATION": "TETKİK NEDENİ", "REASON FOR EXAM": "TETKİK NEDENİ",
+    "TECHNIQUE": "TEKNİK", "COMPARISON": "KARŞILAŞTIRMA", "FINDINGS": "RADYOLOJİK BULGULAR",
+    "IMPRESSION": "SONUÇ VE İZLENİM", "RECOMMENDATION(S)": "ÖNERİLER", "RECOMMENDATIONS": "ÖNERİLER",
+    "RECOMMENDATION": "ÖNERİ", "NOTIFICATION": "BİLDİRİM", "WET READ": "ÖN DEĞERLENDİRME",
+}
+_GT_BASLIK_RE = re.compile(r"\b(" + "|".join(re.escape(b) for b in sorted(_GT_BASLIKLAR, key=len, reverse=True)) + r")\b\s*:?")
+_GT_KISALTMA = [
+    (r"\bs/p\b", "status post"), (r"\bh/o\b", "history of"), (r"\bc/o\b", "complaining of"),
+    (r"\bw/\s*", "with "), (r"\bPTX\b", "pneumothorax"), (r"\bPNA\b", "pneumonia"), (r"\bCHF\b", "congestive heart failure"),
+    (r"\bSOB\b", "shortness of breath"), (r"\bRUL\b", "right upper lobe"), (r"\bRML\b", "right middle lobe"),
+    (r"\bRLL\b", "right lower lobe"), (r"\bLUL\b", "left upper lobe"), (r"\bLLL\b", "left lower lobe"),
+    (r"\bVATS\b", "video-assisted thoracoscopic surgery"), (r"\bETT\b", "endotracheal tube"),
+    (r"\bNGT?\b", "nasogastric tube"), (r"\bIJ\b", "internal jugular"), (r"\bSVC\b", "superior vena cava"),
+    (r"\bR\b", "right"), (r"\bL\b", "left"), (r"//", ":"),
+]
+
+
+def serbest_rapor_bolumleri(metin: str):
+    """Noktalamalı doktor raporunu [(ingilizce_baslik, türkçe_baslik, [cümleler]), ...] olarak böler."""
+    metin = re.sub(r"\s+", " ", metin or "").strip()
+    parcalar, son, baslik = [], 0, None
+    for m in _GT_BASLIK_RE.finditer(metin):
+        if m.start() > son or baslik is not None:
+            parcalar.append((baslik, metin[son:m.start()]))
+        baslik, son = m.group(1), m.end()
+    parcalar.append((baslik, metin[son:]))
+    sonuc = []
+    for b, govde in parcalar:
+        govde = govde.strip()
+        if not govde and (b is None or _GT_BASLIKLAR.get(b) is None):
+            continue
+        for desen, yerine in _GT_KISALTMA:
+            govde = re.sub(desen, yerine, govde)
+        cumleler = []
+        for c in re.split(r"(?<=[.!?])\s+", govde):
+            c = c.strip()
+            if not c:
+                continue
+            if c.isupper():  # "CHEST (PA AND LAT)" gibi tamamı büyük harf satırlar çevrilmiyordu
+                c = re.sub(r"\blat\b", "lateral", c.lower())
+                c = re.sub(r"\b(pa|ap)\b", lambda m: m.group(1).upper(), c)
+                c = c[:1].upper() + c[1:]
+            cumleler.append(c)
+        sonuc.append((b, _GT_BASLIKLAR.get(b) if b else None, cumleler))
     return sonuc
 
 

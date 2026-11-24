@@ -264,7 +264,8 @@ document.addEventListener("DOMContentLoaded", () => {
         reportLangToggle: document.getElementById("reportLangToggle"),
         mtNotice: document.getElementById("mtNotice"),
         mtNoticeText: document.getElementById("mtNoticeText"),
-        printModelName: document.getElementById("printModelName")
+        printModelName: document.getElementById("printModelName"),
+        gtLangNote: document.getElementById("gtLangNote")
     };
 
     // ==========================================
@@ -928,6 +929,9 @@ document.addEventListener("DOMContentLoaded", () => {
             mt_notice: "Türkçe metin, modelin İngilizce raporundan yerel makine çevirisiyle üretilmiştir. Klinik karar için İngilizce orijinali esas alınız.",
             mt_unavailable: "Türkçe çeviri şu anda kullanılamıyor; rapor İngilizce gösteriliyor.",
             copied: "Radyoloji raporu panoya kopyalandı!",
+            gt_note: "Her iki rapor da İngilizce orijinallerinden makine çevirisiyle gösterilmektedir. BLEU/ROUGE metrikleri İngilizce orijinal metinler üzerinden hesaplanır.",
+            gt_note_no_tr: "Doktor raporunun Türkçe çevirisi yapılamadı. BLEU/ROUGE metrikleri İngilizce orijinal metinler üzerinden hesaplanır.",
+            gt_none: "Bu vaka için veri setinde doktor raporu yok (manuel yüklenen röntgen).",
             p_inst: "T.C. SAĞLIK BİLİMLERİ ENSTİTÜSÜ", p_dept: "RADYOLOJİ VE GÖRÜNTÜLEME ANABİLİM DALI",
             p_sub: "Yapay Zeka Destekli Göğüs Radyografisi İnceleme Raporu", p_img_orig: "Orijinal Radyografi",
             p_img_seg: "YOLO Akciğer Bölütlemesi", p_report: "RADYOLOJİ RAPORU", p_no: "Rapor No:", p_date: "Tarih:",
@@ -945,6 +949,8 @@ document.addEventListener("DOMContentLoaded", () => {
             summary_default: "Clinical assessment completed.",
             mt_notice: "", mt_unavailable: "",
             copied: "Radiology report copied to clipboard!",
+            gt_note: "", gt_note_no_tr: "",
+            gt_none: "No reference report in the dataset for this case (manually uploaded image).",
             p_inst: "INSTITUTE OF HEALTH SCIENCES", p_dept: "DEPARTMENT OF RADIOLOGY AND IMAGING",
             p_sub: "AI-Assisted Chest Radiograph Report", p_img_orig: "Original Radiograph",
             p_img_seg: "YOLO Lung Segmentation", p_report: "RADIOLOGY REPORT", p_no: "Report No:", p_date: "Date:",
@@ -1258,8 +1264,14 @@ document.addEventListener("DOMContentLoaded", () => {
         // 4. Ground Truth ve Akademik Metrikler (BLEU-1, BLEU-4, ROUGE-1, ROUGE-L)
         if (data.ground_truth && data.ground_truth.has_ground_truth) {
             elements.badgeGtAvailable.style.display = "inline-block";
-            elements.gtReportText.textContent = data.ground_truth.report_text;
-            elements.gtPredText.textContent = vlm.clean_report_en || vlm.clean_report;
+            // İki sütun da seçilen dilde; metrikler her zaman İngilizce orijinaller üzerinden hesaplanır
+            const gtTr = state.reportLang === "tr" ? data.ground_truth.report_text_tr : null;
+            elements.gtReportText.textContent = gtTr || data.ground_truth.report_text;
+            elements.gtPredText.textContent = rapor.text;  // çeviri yoksa raporMetni() zaten İngilizceye düşer
+            if (elements.gtLangNote) {
+                elements.gtLangNote.style.display = state.reportLang === "tr" ? "flex" : "none";
+                elements.gtLangNote.querySelector("span").textContent = gtTr ? rt("gt_note") : rt("gt_note_no_tr");
+            }
 
             if (metrics) {
                 elements.valBleu1.textContent = `%${metrics.bleu1}`;
@@ -1274,8 +1286,9 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         } else {
             elements.badgeGtAvailable.style.display = "none";
-            elements.gtReportText.textContent = "Bu vaka için harici referans raporu yüklenmedi (Manuel yüklenen röntgen).";
-            elements.gtPredText.textContent = vlm.clean_report_en || vlm.clean_report;
+            elements.gtReportText.textContent = rt("gt_none");
+            elements.gtPredText.textContent = rapor.text;
+            if (elements.gtLangNote) elements.gtLangNote.style.display = "none";
             elements.valBleu1.textContent = "-";
             elements.valBleu4.textContent = "-";
             elements.valRouge1.textContent = "-";
