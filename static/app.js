@@ -16,6 +16,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const state = {
         selectedModel: null, // model_kayitlari.json id'si
         benchmark: null,
+        reportLang: (() => { try { return localStorage.getItem("medivision_report_lang") === "en" ? "en" : "tr"; } catch (e) { return "tr"; } })(),
+        editorAutoText: "", // düzenleme alanına otomatik konan son metin (hekim değiştirdiyse dil değişiminde korunur)
         currentMode: "split", // split | overlay | cleaned | raw
         activeCaseId: null,
         isAnalyzing: false,
@@ -256,7 +258,13 @@ document.addEventListener("DOMContentLoaded", () => {
         benchAblationGrid: document.getElementById("benchAblationGrid"),
         benchChartArea: document.getElementById("benchChartArea"),
         benchFooterText: document.getElementById("benchFooterText"),
-        benchFooterBadge: document.getElementById("benchFooterBadge")
+        benchFooterBadge: document.getElementById("benchFooterBadge"),
+
+        // Rapor dili
+        reportLangToggle: document.getElementById("reportLangToggle"),
+        mtNotice: document.getElementById("mtNotice"),
+        mtNoticeText: document.getElementById("mtNoticeText"),
+        printModelName: document.getElementById("printModelName")
     };
 
     // ==========================================
@@ -267,6 +275,7 @@ document.addEventListener("DOMContentLoaded", () => {
     async function initSystem() {
         setupEventListeners();
         setupSplitSlider();
+        applyReportLanguage();
         setupAuthSystem();
         const isAuthenticated = await checkAuthStatus();
         if (isAuthenticated) {
@@ -907,6 +916,82 @@ document.addEventListener("DOMContentLoaded", () => {
         if (window.lucide) lucide.createIcons();
     }
 
+    // ==========================================
+    // RAPOR DİLİ (raporun tamamı tek dilde)
+    // ==========================================
+    const RAPOR_METIN = {
+        tr: {
+            sec_exam: "TETKİK", sec_ind: "KLİNİK ENDİKASYON", sec_find: "RADYOLOJİK BULGULAR", sec_imp: "SONUÇ VE İZLENİM",
+            report_title: "Yapay Zeka Tarafından Üretilen Radyoloji Raporu",
+            advice_title: "Klinik Karar Destek Tavsiyesi",
+            editor_label: "Nihai Radyoloji Rapor Metni:", icd_label: "Önerilen ICD-10 Tanı Kodları:", qt_label: "Hızlı İfade Ekle:",
+            summary_default: "Klinik değerlendirme tamamlandı.",
+            mt_notice: "Türkçe metin, modelin İngilizce raporundan yerel makine çevirisiyle üretilmiştir. Klinik karar için İngilizce orijinali esas alınız.",
+            mt_unavailable: "Türkçe çeviri şu anda kullanılamıyor; rapor İngilizce gösteriliyor.",
+            copied: "Radyoloji raporu panoya kopyalandı!",
+            p_inst: "T.C. SAĞLIK BİLİMLERİ ENSTİTÜSÜ", p_dept: "RADYOLOJİ VE GÖRÜNTÜLEME ANABİLİM DALI",
+            p_sub: "Yapay Zeka Destekli Göğüs Radyografisi İnceleme Raporu", p_img_orig: "Orijinal Radyografi",
+            p_img_seg: "YOLO Akciğer Bölütlemesi", p_report: "RADYOLOJİ RAPORU", p_no: "Rapor No:", p_date: "Tarih:",
+            p_protocol: "Protokol:", p_patient: "Hasta ID / Dosya:", p_exam: "Tetkik Adı:", p_exam_val: "Akciğer Grafisi (PA / AP)",
+            p_model: "Yapay Zeka Modeli:", p_triage: "Klinik Triyaj Seviyesi:", p_segconf: "Bölütleme Güveni:",
+            p_area: "Akciğer Alanı:", p_icd: "Önerilen ICD-10:",
+            p_disclaimer: "Bu rapor, yapay zeka klinik karar destek sistemi (CDSS) yardımıyla hazırlanmış olup hekim onayına tabidir.",
+            p_stamp: "[ ELEKTRONİK ONAY VE İMZA ]"
+        },
+        en: {
+            sec_exam: "EXAMINATION", sec_ind: "INDICATION", sec_find: "FINDINGS", sec_imp: "IMPRESSION",
+            report_title: "AI-Generated Radiology Report",
+            advice_title: "Clinical Decision Support Advice",
+            editor_label: "Final Radiology Report Text:", icd_label: "Suggested ICD-10 Codes:", qt_label: "Insert Phrase:",
+            summary_default: "Clinical assessment completed.",
+            mt_notice: "", mt_unavailable: "",
+            copied: "Radiology report copied to clipboard!",
+            p_inst: "INSTITUTE OF HEALTH SCIENCES", p_dept: "DEPARTMENT OF RADIOLOGY AND IMAGING",
+            p_sub: "AI-Assisted Chest Radiograph Report", p_img_orig: "Original Radiograph",
+            p_img_seg: "YOLO Lung Segmentation", p_report: "RADIOLOGY REPORT", p_no: "Report No:", p_date: "Date:",
+            p_protocol: "Protocol:", p_patient: "Patient ID / File:", p_exam: "Examination:", p_exam_val: "Chest Radiograph (PA / AP)",
+            p_model: "AI Model:", p_triage: "Clinical Triage Level:", p_segconf: "Segmentation Confidence:",
+            p_area: "Lung Area:", p_icd: "Suggested ICD-10:",
+            p_disclaimer: "This report was prepared with the assistance of an AI clinical decision support system (CDSS) and is subject to physician approval.",
+            p_stamp: "[ ELECTRONIC APPROVAL AND SIGNATURE ]"
+        }
+    };
+    const BOLUM_SIRASI = [["examination", "sec_exam"], ["indication", "sec_ind"], ["findings", "sec_find"], ["impression", "sec_imp"]];
+
+    function rt(anahtar) {
+        return (RAPOR_METIN[state.reportLang] || RAPOR_METIN.tr)[anahtar] ?? RAPOR_METIN.tr[anahtar] ?? "";
+    }
+
+    // Seçilen dilde bölümler + tek dilde tam metin
+    function raporMetni(vlm) {
+        let lang = state.reportLang;
+        let sections = lang === "tr" ? vlm.sections_tr : (vlm.sections_en || vlm.sections);
+        let ceviriYok = false;
+        if (!sections) {           // Türkçe çeviri yapılamadıysa İngilizce göster (karışık dil yerine)
+            sections = vlm.sections_en || vlm.sections;
+            lang = "en";
+            ceviriYok = true;
+        }
+        const basliklar = RAPOR_METIN[lang];
+        const text = BOLUM_SIRASI.map(([k, b]) => `${basliklar[b]}:\n${sections[k] || "-"}`).join("\n\n");
+        return { sections, text, ceviriYok };
+    }
+
+    function applyReportLanguage() {
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+            const metin = rt(el.dataset.i18n);
+            if (metin) el.textContent = metin;
+        });
+        document.querySelectorAll(".template-chip").forEach(chip => {
+            const etiket = chip.dataset[state.reportLang === "en" ? "labelEn" : "labelTr"];
+            if (etiket) chip.textContent = etiket;
+        });
+        if (elements.reportLangToggle) {
+            elements.reportLangToggle.querySelectorAll(".rl-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === state.reportLang));
+        }
+        document.documentElement.dataset.reportLang = state.reportLang;
+    }
+
     // Sistem Durumu Kontrolü
     async function checkSystemStatus() {
         try {
@@ -1110,9 +1195,10 @@ document.addEventListener("DOMContentLoaded", () => {
         applySegmentationState(modelData);
 
         // 1. CDSS Triyaj & Risk Rozeti
-        elements.triageBadge.textContent = cdss.urgency_label;
+        const en = state.reportLang === "en";
+        elements.triageBadge.textContent = (en && cdss.urgency_label_en) || cdss.urgency_label;
         elements.triageBadge.style.backgroundColor = cdss.urgency_color;
-        elements.triageSummary.textContent = cdss.clinical_summary_tr || "Klinik değerlendirme tamamlandı.";
+        elements.triageSummary.textContent = (en ? cdss.clinical_summary_en : cdss.clinical_summary_tr) || rt("summary_default");
         
         elements.cdssTriageCard.style.borderColor = `${cdss.urgency_color}55`;
         elements.triageIconWrap.style.backgroundColor = `${cdss.urgency_color}22`;
@@ -1129,25 +1215,35 @@ document.addEventListener("DOMContentLoaded", () => {
         cdss.tags.forEach(t => {
             const span = document.createElement("span");
             span.className = `c-tag ${t.type}`;
-            span.textContent = t.name;
+            span.textContent = (en && t.name_en) || t.name;
             elements.clinicalTagsContainer.appendChild(span);
         });
 
-        // 2. VLM Rapor Bölümleri
-        const secs = vlm.sections;
+        // 2. Rapor bölümleri: seçilen dilde (Türkçe çeviri yoksa İngilizce + uyarı)
+        const rapor = raporMetni(vlm);
+        const secs = rapor.sections;
         elements.reportSecExam.textContent = secs.examination || "-";
         elements.reportSecInd.textContent = secs.indication || "-";
         elements.reportSecFind.textContent = secs.findings || "-";
         elements.reportSecImp.textContent = secs.impression || "-";
         elements.rawTokenBox.textContent = vlm.raw_report || "-";
-
-        // CDSS Tavsiye
-        if (cdss.recommendations && cdss.recommendations.length > 0) {
-            elements.cdssAdviceText.innerHTML = cdss.recommendations.map(r => `• ${r}`).join("<br>");
+        if (elements.mtNotice) {
+            elements.mtNotice.style.display = state.reportLang === "tr" ? "flex" : "none";
+            elements.mtNoticeText.textContent = rapor.ceviriYok ? rt("mt_unavailable") : rt("mt_notice");
         }
 
-        // 3. Doktor Düzenleme Alanına Aktar
-        elements.doctorEditorText.value = vlm.clean_report;
+        // CDSS Tavsiye
+        const oneriler = (en && cdss.recommendations_en) || cdss.recommendations;
+        if (oneriler && oneriler.length > 0) {
+            elements.cdssAdviceText.innerHTML = oneriler.map(r => `• ${escapeHtml(r)}`).join("<br>");
+        }
+
+        // 3. Doktor düzenleme alanı: hekim metni elle değiştirmediyse seçilen dildeki raporla doldur
+        if (!state.editorAutoText || elements.doctorEditorText.value === state.editorAutoText || state.editorModelId !== modelId) {
+            elements.doctorEditorText.value = rapor.text;
+            state.editorAutoText = rapor.text;
+            state.editorModelId = modelId;
+        }
 
         // ICD-10 Kodları
         elements.icd10Chips.innerHTML = "";
@@ -1155,7 +1251,7 @@ document.addEventListener("DOMContentLoaded", () => {
             cdss.suggested_icd10.forEach(codeObj => {
                 const cSpan = document.createElement("span");
                 cSpan.className = "icd-chip";
-                cSpan.textContent = `${codeObj.code} - ${codeObj.desc}`;
+                cSpan.textContent = `${codeObj.code} - ${(en && codeObj.desc_en) || codeObj.desc}`;
                 elements.icd10Chips.appendChild(cSpan);
             });
         }
@@ -1164,7 +1260,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (data.ground_truth && data.ground_truth.has_ground_truth) {
             elements.badgeGtAvailable.style.display = "inline-block";
             elements.gtReportText.textContent = data.ground_truth.report_text;
-            elements.gtPredText.textContent = vlm.clean_report;
+            elements.gtPredText.textContent = vlm.clean_report_en || vlm.clean_report;
 
             if (metrics) {
                 elements.valBleu1.textContent = `%${metrics.bleu1}`;
@@ -1180,7 +1276,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
             elements.badgeGtAvailable.style.display = "none";
             elements.gtReportText.textContent = "Bu vaka için harici referans raporu yüklenmedi (Manuel yüklenen röntgen).";
-            elements.gtPredText.textContent = vlm.clean_report;
+            elements.gtPredText.textContent = vlm.clean_report_en || vlm.clean_report;
             elements.valBleu1.textContent = "-";
             elements.valBleu4.textContent = "-";
             elements.valRouge1.textContent = "-";
@@ -1196,7 +1292,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Yazdırılabilir Rapor Verilerini Hazırla
     function updatePrintableReport(data, modelData = null) {
         const now = new Date();
-        const dateStr = now.toLocaleDateString("tr-TR");
+        const dateStr = now.toLocaleDateString(state.reportLang === "en" ? "en-GB" : "tr-TR");
         const reportNo = `MV-${now.getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
         const activeModel = modelData || (data.models ? data.models[state.selectedModel] : null);
@@ -1206,7 +1302,9 @@ document.addEventListener("DOMContentLoaded", () => {
         elements.printDate.textContent = dateStr;
         elements.printCaseId.textContent = state.activeCaseId ? state.activeCaseId.substring(0, 20) : "VAKA-GENEL";
         elements.printPatientId.textContent = `PT-${Math.floor(100000 + Math.random() * 900000)}`;
-        elements.printTriageLevel.textContent = cdss.urgency_label;
+        const en = state.reportLang === "en";
+        elements.printTriageLevel.textContent = (en && cdss.urgency_label_en) || cdss.urgency_label;
+        if (elements.printModelName) elements.printModelName.textContent = activeModel ? (activeModel.name || activeModel.architecture) : "-";
         elements.printImgOrig.src = data.images.original;
         elements.printImgSeg.src = data.images.mask_overlay;
         elements.printReportText.textContent = elements.doctorEditorText.value;
@@ -1715,9 +1813,9 @@ document.addEventListener("DOMContentLoaded", () => {
         elements.btnCopyReport.addEventListener("click", () => {
             if (!state.analysisData) return;
             const activeModel = state.analysisData.models ? state.analysisData.models[state.selectedModel] : null;
-            const textToCopy = activeModel ? activeModel.vlm_report.clean_report : elements.doctorEditorText.value;
+            const textToCopy = activeModel ? raporMetni(activeModel.vlm_report).text : elements.doctorEditorText.value;
             navigator.clipboard.writeText(textToCopy);
-            alert("Radyoloji raporu panoya kopyalandı!");
+            alert(rt("copied"));
         });
 
         // Editöre Aktar
@@ -1729,7 +1827,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Hızlı Klinik Şablonlar
         document.querySelectorAll(".template-chip").forEach(chip => {
             chip.addEventListener("click", () => {
-                const phrase = chip.dataset.phrase;
+                const phrase = chip.dataset[state.reportLang === "en" ? "phraseEn" : "phraseTr"] || chip.dataset.phrase;
                 elements.doctorEditorText.value += `\n- ${phrase}`;
             });
         });
@@ -1876,6 +1974,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (window.lucide) lucide.createIcons();
             });
         });
+
+        // Rapor dili (Türkçe / English)
+        if (elements.reportLangToggle) {
+            elements.reportLangToggle.addEventListener("click", (e) => {
+                const btn = e.target.closest(".rl-btn");
+                if (!btn || btn.dataset.lang === state.reportLang) return;
+                state.reportLang = btn.dataset.lang;
+                try { localStorage.setItem("medivision_report_lang", state.reportLang); } catch (err) {}
+                applyReportLanguage();
+                if (state.analysisData) renderActiveModel(state.selectedModel, state.analysisData);
+            });
+        }
 
         // Kıyaslama tablosundan doğrudan model seçme (butonlar dinamik üretildiği için delegasyon)
         if (elements.benchmarkModal) {

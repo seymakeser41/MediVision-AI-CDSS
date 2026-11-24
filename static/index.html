@@ -353,6 +353,14 @@
 
         <!-- ================= SAĞ KOLON: KLİNİK KARAR DESTEK & VLM RAPORU ================= -->
         <section class="panel panel-right" aria-labelledby="heading-cdss-report">
+            <!-- Rapor dili seçici: raporun tamamı seçilen dilde gösterilir -->
+            <div class="report-lang-bar">
+                <span class="report-lang-label"><i data-lucide="languages"></i> Rapor dili</span>
+                <div class="report-lang-toggle" id="reportLangToggle" role="group" aria-label="Rapor dili">
+                    <button type="button" class="rl-btn active" data-lang="tr">Türkçe</button>
+                    <button type="button" class="rl-btn" data-lang="en">English</button>
+                </div>
+            </div>
             
             <!-- CDSS Triyaj ve Risk Başlığı -->
             <div class="cdss-triage-card" id="cdssTriageCard">
@@ -398,7 +406,7 @@
                     <div class="report-box-header">
                         <div class="rb-title-group">
                             <i data-lucide="clipboard-plus"></i>
-                            <span>Yapay Zeka Tarafından Üretilen Radyoloji Raporu</span>
+                            <span data-i18n="report_title">Yapay Zeka Tarafından Üretilen Radyoloji Raporu</span>
                         </div>
                         <div class="rb-actions">
                             <button class="icon-btn" id="btnCopyReport" title="Metni Panoya Kopyala">
@@ -415,33 +423,38 @@
                         
                         <div class="report-section-block">
                             <div class="section-label">
-                                <i data-lucide="microscope"></i> TETKİK (EXAMINATION)
+                                <i data-lucide="microscope"></i> <span data-i18n="sec_exam">TETKİK</span>
                             </div>
                             <div class="section-content" id="reportSecExam">-</div>
                         </div>
 
                         <div class="report-section-block">
                             <div class="section-label">
-                                <i data-lucide="info"></i> KLİNİK ENDİKASYON (INDICATION)
+                                <i data-lucide="info"></i> <span data-i18n="sec_ind">KLİNİK ENDİKASYON</span>
                             </div>
                             <div class="section-content" id="reportSecInd">-</div>
                         </div>
 
                         <div class="report-section-block highlight-block">
                             <div class="section-label">
-                                <i data-lucide="scan"></i> RADYOLOJİK BULGULAR (FINDINGS)
+                                <i data-lucide="scan"></i> <span data-i18n="sec_find">RADYOLOJİK BULGULAR</span>
                             </div>
                             <div class="section-content" id="reportSecFind">-</div>
                         </div>
 
                         <div class="report-section-block impression-block">
                             <div class="section-label">
-                                <i data-lucide="check-circle-2"></i> SONUÇ VE İZLENİM (IMPRESSION)
+                                <i data-lucide="check-circle-2"></i> <span data-i18n="sec_imp">SONUÇ VE İZLENİM</span>
                             </div>
                             <div class="section-content text-bold" id="reportSecImp">-</div>
                         </div>
 
                     </div>
+
+                    <p class="mt-notice" id="mtNotice" style="display: none;">
+                        <i data-lucide="languages"></i>
+                        <span id="mtNoticeText">Türkçe metin, modelin İngilizce raporundan yerel makine çevirisiyle üretilmiştir. Klinik karar için İngilizce orijinali esas alınız.</span>
+                    </p>
 
                     <!-- Ham LSTM Çıktı Akordiyonu -->
                     <details class="raw-tokens-accordion">
@@ -454,7 +467,7 @@
 
                 <!-- CDSS Tavsiye & Önerilen Eylemler Kartı -->
                 <div class="cdss-advice-card">
-                    <h4><i data-lucide="lightbulb"></i> Klinik Karar Destek Tavsiyesi</h4>
+                    <h4><i data-lucide="lightbulb"></i> <span data-i18n="advice_title">Klinik Karar Destek Tavsiyesi</span></h4>
                     <p id="cdssAdviceText">Analiz tamamlandığında yapay zeka bulgularına göre klinik öneriler burada görüntülenecektir.</p>
                 </div>
             </div>
@@ -570,22 +583,22 @@
 
                     <!-- Hızlı Klinik Şablon Butonları -->
                     <div class="quick-templates-bar">
-                        <span class="qt-label">Hızlı İfade Ekle:</span>
-                        <button class="template-chip" data-phrase="Akciğer alanları tamamen normal ve berraktır.">Normal Bulgular</button>
-                        <button class="template-chip" data-phrase="Klinik şüphe devam ederse Toraks BT ile kontrol önerilir.">BT Kontrolü Öner</button>
-                        <button class="template-chip" data-phrase="Kateter/tüp yerleşimi optimal anatomik konumdadır.">Tüp Konumu Uygun</button>
-                        <button class="template-chip" data-phrase="Plevral efüzyon veya pnömotoraks bulgusu saptanmadı.">Efüzyon/Hava Yok</button>
+                        <span class="qt-label" data-i18n="qt_label">Hızlı İfade Ekle:</span>
+                        <button class="template-chip" data-phrase="Akciğer alanları tamamen normal ve berraktır." data-phrase-tr="Akciğer alanları tamamen normal ve berraktır." data-phrase-en="The lung fields are clear and normal." data-label-tr="Normal Bulgular" data-label-en="Normal Findings">Normal Bulgular</button>
+                        <button class="template-chip" data-phrase="Klinik şüphe devam ederse Toraks BT ile kontrol önerilir." data-phrase-tr="Klinik şüphe devam ederse Toraks BT ile kontrol önerilir." data-phrase-en="If clinical suspicion persists, chest CT is recommended." data-label-tr="BT Kontrolü Öner" data-label-en="Recommend CT">BT Kontrolü Öner</button>
+                        <button class="template-chip" data-phrase="Kateter/tüp yerleşimi optimal anatomik konumdadır." data-phrase-tr="Kateter/tüp yerleşimi optimal anatomik konumdadır." data-phrase-en="Catheter/tube is in optimal anatomical position." data-label-tr="Tüp Konumu Uygun" data-label-en="Tube Position OK">Tüp Konumu Uygun</button>
+                        <button class="template-chip" data-phrase="Plevral efüzyon veya pnömotoraks bulgusu saptanmadı." data-phrase-tr="Plevral efüzyon veya pnömotoraks bulgusu saptanmadı." data-phrase-en="No pleural effusion or pneumothorax." data-label-tr="Efüzyon/Hava Yok" data-label-en="No Effusion/PTX">Efüzyon/Hava Yok</button>
                     </div>
 
                     <!-- Düzenlenebilir Metin Alanı -->
                     <div class="form-group">
-                        <label for="doctorEditorText">Nihai Radyoloji Rapor Metni:</label>
+                        <label for="doctorEditorText" data-i18n="editor_label">Nihai Radyoloji Rapor Metni:</label>
                         <textarea id="doctorEditorText" rows="9" placeholder="Rapor metnini buraya yazabilir veya VLM çıktısını düzenleyebilirsiniz..."></textarea>
                     </div>
 
                     <!-- Önerilen ICD-10 Tanı Kodları -->
                     <div class="icd10-section">
-                        <label><i data-lucide="tag"></i> Önerilen ICD-10 Tanı Kodları:</label>
+                        <label><i data-lucide="tag"></i> <span data-i18n="icd_label">Önerilen ICD-10 Tanı Kodları:</span></label>
                         <div class="icd10-chips-wrapper" id="icd10Chips">
                             <span class="icd-chip">R91.8 - Akciğerde diğer nonspesifik bulgular</span>
                         </div>
@@ -630,14 +643,14 @@
     <div class="printable-medical-report" id="printableReportArea" aria-hidden="true">
         <div class="print-header">
             <div class="print-hospital-info">
-                <h2>T.C. SAĞLIK BİLİMLERİ ENSTİTÜSÜ</h2>
-                <h3>RADYOLOJİ VE GÖRÜNTÜLEME ANABİLİM DALI</h3>
-                <p>Yapay Zeka Destekli Göğüs Radyografisi İnceleme Raporu</p>
+                <h2 data-i18n="p_inst">T.C. SAĞLIK BİLİMLERİ ENSTİTÜSÜ</h2>
+                <h3 data-i18n="p_dept">RADYOLOJİ VE GÖRÜNTÜLEME ANABİLİM DALI</h3>
+                <p data-i18n="p_sub">Yapay Zeka Destekli Göğüs Radyografisi İnceleme Raporu</p>
             </div>
             <div class="print-meta-box">
-                <div><strong>Rapor No:</strong> <span id="printReportNo">MV-2026-0841</span></div>
-                <div><strong>Tarih:</strong> <span id="printDate">13.10.2026</span></div>
-                <div><strong>Protokol:</strong> <span id="printCaseId">TEST-CASE</span></div>
+                <div><strong data-i18n="p_no">Rapor No:</strong> <span id="printReportNo">MV-2026-0841</span></div>
+                <div><strong data-i18n="p_date">Tarih:</strong> <span id="printDate">13.10.2026</span></div>
+                <div><strong data-i18n="p_protocol">Protokol:</strong> <span id="printCaseId">TEST-CASE</span></div>
             </div>
         </div>
 
@@ -645,47 +658,47 @@
 
         <div class="print-patient-info">
             <div class="patient-info-col">
-                <div><strong>Hasta ID / Dosya:</strong> <span id="printPatientId">ANON-94819</span></div>
-                <div><strong>Tetkik Adı:</strong> Akciğer Grafisi (PA / AP)</div>
+                <div><strong data-i18n="p_patient">Hasta ID / Dosya:</strong> <span id="printPatientId">ANON-94819</span></div>
+                <div><strong data-i18n="p_exam">Tetkik Adı:</strong> <span data-i18n="p_exam_val">Akciğer Grafisi (PA / AP)</span></div>
             </div>
             <div class="print-patient-info-col">
-                <div><strong>Yapay Zeka Modeli:</strong> YOLO11-Seg + DenseNet121-Transformer VLM</div>
-                <div><strong>Klinik Triyaj Seviyesi:</strong> <span id="printTriageLevel">Normal / Rutin</span></div>
+                <div><strong data-i18n="p_model">Yapay Zeka Modeli:</strong> <span id="printModelName">-</span></div>
+                <div><strong data-i18n="p_triage">Klinik Triyaj Seviyesi:</strong> <span id="printTriageLevel">Normal / Rutin</span></div>
             </div>
         </div>
 
         <div class="print-images-container">
             <div class="print-img-box">
-                <h4>Orijinal Radyografi (PA)</h4>
+                <h4 data-i18n="p_img_orig">Orijinal Radyografi (PA)</h4>
                 <img src="" id="printImgOrig" alt="Orijinal">
             </div>
             <div class="print-img-box">
-                <h4>YOLO Lezyon & Akciğer Bölütlemesi</h4>
+                <h4 data-i18n="p_img_seg">YOLO Lezyon & Akciğer Bölütlemesi</h4>
                 <img src="" id="printImgSeg" alt="Segmentasyon">
             </div>
         </div>
 
         <div class="print-report-content">
-            <h4>RADYOLOJİ RAPORU</h4>
+            <h4 data-i18n="p_report">RADYOLOJİ RAPORU</h4>
             <div class="print-report-text" id="printReportText">
                 <!-- Nihai Rapor Metni -->
             </div>
         </div>
 
         <div class="print-metrics-summary">
-            <div><strong>Segmentasyon Güven:</strong> <span id="printSegConf">%95.2</span></div>
-            <div><strong>Akciğer/Lezyon Alanı:</strong> <span id="printAreaRatio">%28.4</span></div>
-            <div><strong>Önerilen ICD-10:</strong> <span id="printIcd10">R91.8</span></div>
+            <div><strong data-i18n="p_segconf">Segmentasyon Güven:</strong> <span id="printSegConf">%95.2</span></div>
+            <div><strong data-i18n="p_area">Akciğer/Lezyon Alanı:</strong> <span id="printAreaRatio">%28.4</span></div>
+            <div><strong data-i18n="p_icd">Önerilen ICD-10:</strong> <span id="printIcd10">R91.8</span></div>
         </div>
 
         <div class="print-footer">
             <div class="print-disclaimer">
-                Bu rapor, yapay zeka klinik karar destek sistemi (CDSS) yardımıyla hazırlanmış olup hekim onaylıdır.
+                <span data-i18n="p_disclaimer">Bu rapor, yapay zeka klinik karar destek sistemi (CDSS) yardımıyla hazırlanmış olup hekim onaylıdır.</span>
             </div>
             <div class="print-signature-box">
                 <div class="sig-name" id="printDoctorName">Uzm. Dr. Şeyma</div>
                 <div class="sig-title" id="printDoctorTitle">Radyoloji Uzmanı</div>
-                <div class="sig-stamp">[ ELEKTRONİK ONAY VE İMZA ]</div>
+                <div class="sig-stamp" data-i18n="p_stamp">[ ELEKTRONİK ONAY VE İMZA ]</div>
             </div>
         </div>
     </div>
