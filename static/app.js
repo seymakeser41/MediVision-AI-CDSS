@@ -269,9 +269,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // ==========================================
     // 3. BAŞLANGIÇ YÜKLEMESİ
+    // (initSystem() dosyanın sonunda çağrılır: aşağıdaki const sabitleri o zamana kadar tanımlanmış olur)
     // ==========================================
-    initSystem();
-
     async function initSystem() {
         setupEventListeners();
         setupSplitSlider();
@@ -2020,4 +2019,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // Tüm fonksiyon ve sabitler tanımlandıktan sonra uygulamayı başlat
+    initSystem();
 });

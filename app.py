@@ -37,6 +37,7 @@ YOLO_WEIGHTS_PATH = rm.yolo_agirlik_yolu()
 print(f"[YOLO] Kullanılan ağırlık: {YOLO_WEIGHTS_PATH}")
 SOZLUK_PATH = os.path.join(BASE_DIR, "medikal_sozluk.json")
 DATASET_RECORDS_DIR = os.path.join(BASE_DIR, "dataset_records")
+EXPERIMENTS_LOG_PATH = os.path.join(BASE_DIR, "experiments_log.json")
 
 # Test Veri Seti Dizinleri (Önce proje içi yerleşik test_data, sonra yerel masaüstü)
 BUNDLED_TEST_IMAGES_DIR = os.path.join(BASE_DIR, "test_data", "images")
@@ -1071,4 +1072,6 @@ if __name__ == "__main__":
     print(" MediVision AI - Klinik Karar Destek Sistemi Sunucusu")
     print(" Yerel Adres: http://localhost:8000")
     print("========================================================\n")
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=False)
+    # Uygulama nesnesi doğrudan verilir; "app:app" dizesi modülü ikinci kez içe aktarıp
+    # tüm modelleri GPU'ya iki kez yüklüyordu.
+    uvicorn.run(app, host="0.0.0.0", port=8000, reload=False)
