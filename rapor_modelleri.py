@@ -96,8 +96,14 @@ def sonuclari_yukle() -> Dict[str, Any]:
 
 def dogrulama_bilgisi(kayit: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """en_iyi_epoch_sec.py'nin seçtiği en iyi epoch bilgisi (best.pth mevcutsa)."""
+    if not (BASE_DIR / "modeller" / kayit["id"] / "best.pth").exists():
+        return None
+    eb = egitim_bilgisi(kayit)
+    if eb and eb.get("en_iyi_epoch"):  # v2: en iyi epoch eğitim sırasında doğrulama setinde seçildi
+        return {"en_iyi_epoch": eb["en_iyi_epoch"], "olcut": "doğrulama kaybı, eğitim sırasında",
+                "toplam_epoch": eb.get("epoch_tamamlanan")}
     p = BASE_DIR / "dogrulama_sonuclari.json"
-    if not p.exists() or not (BASE_DIR / "modeller" / kayit["id"] / "best.pth").exists():
+    if not p.exists():
         return None
     with open(p, "r", encoding="utf-8") as f:
         bilgi = json.load(f).get(kayit["id"])
@@ -116,13 +122,26 @@ def egitim_bilgisi(kayit: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 # ------------------------------------------------------------------ modeller
-def model_olustur(mimari: str) -> torch.nn.Module:
+def cozucu_turu(mimari: str) -> str:
+    """Rapor üretim yöntemini belirler: 'transformer' | 'lstm'."""
+    if mimari == "densenet_transformer" or mimari.endswith("+transformer"):
+        return "transformer"
+    if mimari == "resnet_lstm":
+        return "lstm"
+    raise ValueError(f"Bilinmeyen mimari: {mimari}")
+
+
+def model_olustur(mimari: str, onegitimli: bool = True) -> torch.nn.Module:
+    """onegitimli=False: eğitilmiş ağırlık yüklenecekse ImageNet/CheXpert ağırlıkları indirilmez."""
     if mimari == "resnet_lstm":
         from model_mimarisi_vlm import AkcigerRaporModeli
         return AkcigerRaporModeli(EMBED_SIZE, HIDDEN_SIZE, VOCAB_SIZE)
     if mimari == "densenet_transformer":
         from model_mimarisi_v2 import YeniNesilAkcigerModeli
         return YeniNesilAkcigerModeli(embed_size=EMBED_SIZE, vocab_size=VOCAB_SIZE)
+    if "+" in mimari:
+        import mimariler
+        return mimariler.model_olustur(mimari, VOCAB_SIZE, onegitimli=onegitimli)
     raise ValueError(f"Bilinmeyen mimari: {mimari}")
 
 
@@ -130,7 +149,7 @@ def model_yukle(kayit: Dict[str, Any], device: torch.device, epoch: Optional[int
     yol = agirlik_yolu(kayit, epoch)
     if yol is None:
         return None
-    model = model_olustur(kayit["mimari"]).to(device)
+    model = model_olustur(kayit["mimari"], onegitimli=False).to(device)
     state = torch.load(yol, map_location=device, weights_only=True)
     model.load_state_dict(state)
     model.eval()
@@ -142,12 +161,62 @@ def goruntu_tensoru(img_bgr: np.ndarray, device: torch.device) -> torch.Tensor:
     return transform(pil).unsqueeze(0).to(device)
 
 
+def _yasakli_tokenler(dizi: List[int], n: int) -> set:
+    """no-repeat-ngram: dizinin sonuna eklenince daha önce geçmiş bir n-gram oluşturacak tokenler."""
+    if n <= 0 or len(dizi) < n - 1:
+        return set()
+    onek = tuple(dizi[len(dizi) - (n - 1):]) if n > 1 else ()
+    return {dizi[i + n - 1] for i in range(len(dizi) - n + 1) if tuple(dizi[i:i + n - 1]) == onek}
+
+
 @torch.no_grad()
-def rapor_uret(model: torch.nn.Module, mimari: str, tensor: torch.Tensor) -> List[str]:
-    """Açgözlü çözümleme; özel tokenler atılmış kelime listesi döndürür."""
+def _beam_transformer(model, tensor, k: int, tekrar_ngram: int, uzunluk_cezasi: float = 0.6) -> List[int]:
+    device = tensor.device
+    features = model.encoder(tensor)
+    sos, eos = SOZLUK["<SOS>"], SOZLUK["<EOS>"]
+    isinlar = [([sos], 0.0)]
+    biten = []
+    for _ in range(MAKS_TRANSFORMER_ADIM):
+        tgt = torch.tensor([d for d, _ in isinlar], device=device)
+        logp = torch.log_softmax(model.decoder(features.expand(len(isinlar), -1, -1), tgt)[:, -1, :], dim=-1)
+        adaylar = []
+        for i, (dizi, skor) in enumerate(isinlar):
+            lp = logp[i]
+            yasak = _yasakli_tokenler(dizi[1:], tekrar_ngram)
+            if yasak:
+                lp = lp.clone()
+                lp[list(yasak)] = float("-inf")
+            deger, indis = torch.topk(lp, k)
+            adaylar += [(dizi + [t], skor + v) for v, t in zip(deger.tolist(), indis.tolist()) if v > float("-inf")]
+        adaylar.sort(key=lambda x: x[1], reverse=True)
+        isinlar = []
+        for dizi, skor in adaylar:
+            if dizi[-1] == eos:
+                biten.append((dizi[1:-1], skor / max(1, len(dizi) - 2) ** uzunluk_cezasi))
+            else:
+                isinlar.append((dizi, skor))
+            if len(isinlar) == k:
+                break
+        if len(biten) >= k or not isinlar:
+            break
+    if not biten:
+        biten = [(d[1:], s / max(1, len(d) - 1) ** uzunluk_cezasi) for d, s in isinlar]
+    return max(biten, key=lambda x: x[1])[0]
+
+
+@torch.no_grad()
+def rapor_uret(model: torch.nn.Module, mimari: str, tensor: torch.Tensor,
+               beam: int = 1, tekrar_ngram: int = 0) -> List[str]:
+    """Rapor üretir; özel tokenler atılmış kelime listesi döndürür.
+    beam=1 açgözlü çözümleme; beam>1 ışın araması (yalnızca Transformer).
+    tekrar_ngram=n: aynı n kelimelik dizinin tekrarını engeller (0 = kapalı)."""
     device = tensor.device
     kelimeler: List[str] = []
-    if mimari == "densenet_transformer":
+    tur = cozucu_turu(mimari)
+    if tur == "transformer" and (beam > 1 or tekrar_ngram):
+        ids = _beam_transformer(model, tensor, max(1, beam), tekrar_ngram)
+        return [w for w in (SOZLUK_TERS.get(t, "") for t in ids) if w and w not in _OZEL]
+    if tur == "transformer":
         features = model.encoder(tensor)
         ids = [SOZLUK["<SOS>"]]
         for _ in range(MAKS_TRANSFORMER_ADIM):
@@ -160,7 +229,7 @@ def rapor_uret(model: torch.nn.Module, mimari: str, tensor: torch.Tensor) -> Lis
             w = SOZLUK_TERS.get(t, "")
             if w and w not in _OZEL:
                 kelimeler.append(w)
-    elif mimari == "resnet_lstm":
+    elif tur == "lstm":
         inputs = model.encoder(tensor).unsqueeze(1)
         states = None
         for _ in range(MAKS_LSTM_ADIM):

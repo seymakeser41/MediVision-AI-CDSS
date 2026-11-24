@@ -58,7 +58,7 @@ def dogrulama_loss(model, mimari, loader, device):
     toplam, token = 0.0, 0
     for images, captions in loader:
         images, captions = images.to(device), captions.to(device)
-        if mimari == "densenet_transformer":
+        if rm.cozucu_turu(mimari) == "transformer":
             out = model(images, captions[:, :-1])
             hedef = captions[:, 1:]
         else:
@@ -122,7 +122,7 @@ def main():
             onceki = kayit_sonuc["epochlar"].get(str(n), {})
             if "val_loss" in onceki and (not args.bleu or "val_bleu4" in onceki) and not args.limit:
                 continue
-            model = rm.model_olustur(kayit["mimari"]).to(device)
+            model = rm.model_olustur(kayit["mimari"], onegitimli=False).to(device)
             model.load_state_dict(torch.load(yol, map_location=device, weights_only=True))
             model.eval()
             t0 = time.time()

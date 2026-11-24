@@ -852,9 +852,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 const ayniSeg = (a.bolutleme || null) === (b.bolutleme || null);
                 if (ayniMimari && !a.bolutleme && b.bolutleme) {
                     ciftler.push({ tip: "YOLO ön bölütlemesinin katkısı", icon: "scissors", baz: a, yeni: b, alt: `${a.encoder} + ${a.decoder}` });
-                } else if (ayniSeg && !ayniMimari && a.sira < b.sira) {
+                } else if (ayniSeg && !ayniMimari && a.temel && !b.temel && (a.tarif || "v1") === (b.tarif || "v1")) {
+                    // Mimari karşılaştırması yalnızca aynı eğitim yöntemindeki temel modele göre (kart patlamasını önler)
                     ciftler.push({ tip: "Mimari (encoder + decoder) katkısı", icon: "cpu", baz: a, yeni: b,
-                                   alt: a.bolutleme ? "Ön bölütlemeli modeller" : "Ön bölütlemesiz modeller" });
+                                   alt: `${a.bolutleme ? "Ön bölütlemeli" : "Ön bölütlemesiz"} · ${(a.tarif || "v1").toUpperCase()} eğitim` });
                 }
             }));
             const fark = (k, a, b) => {

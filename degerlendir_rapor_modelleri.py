@@ -175,7 +175,9 @@ def main():
             "agirlik": rm.agirlik_yolu(k, args.epoch).relative_to(rm.BASE_DIR).as_posix(),
             "epoch": args.epoch or (dogrulama["en_iyi_epoch"] if dogrulama else
                                     (bilgi["epoch_tamamlanan"] if bilgi else egitim_epoch(k))),
-            "epoch_toplam": bilgi["toplam_epoch"] if bilgi else egitim_epoch(k),
+            # v2 (erken durdurmalı): gerçekte eğitilen epoch sayısı; v1: planlanan toplam
+            "epoch_toplam": (bilgi.get("epoch_tamamlanan") if bilgi.get("tarif") == "v2" else bilgi["toplam_epoch"])
+                            if bilgi else egitim_epoch(k),
             "secim": (f"doğrulamada en iyi ({dogrulama['olcut']})" if dogrulama and not args.epoch
                       else (f"sabit epoch {args.epoch}" if args.epoch else "son epoch")),
             "tarih": datetime.now().isoformat(timespec="seconds"),
