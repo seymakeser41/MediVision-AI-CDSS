@@ -661,7 +661,9 @@ document.addEventListener("DOMContentLoaded", () => {
             durum: m.durum,
             bolutleme: m.bolutleme,
             name: `${m.sira}. ${m.ad}`,
-            badge: seg ? "Ön Bölütlemeli" : "Ön Bölütlemesiz",
+            tarif: m.tarif || "v1",
+            onerilen: !!m.varsayilan,
+            badge: (m.varsayilan ? "Önerilen · " : "") + (seg ? "Ön Bölütlemeli" : "Ön Bölütlemesiz"),
             badgeClass: seg ? "badge-v3" : "badge-v0",
             icon: seg ? "scan" : "image",
             tag: `Eğitim girdisi: ${m.egitim_girdisi === "maskeli" ? "akciğeri ayrılmış görüntü" : "ham röntgen"}`,
@@ -695,9 +697,15 @@ document.addEventListener("DOMContentLoaded", () => {
     function fillModelDropdown() {
         const dd = elements.modelSelectDropdown;
         if (!dd) return;
-        dd.innerHTML = Object.values(MODEL_CONFIGS).sort((a, b) => a.sira - b.sira).map(c => {
-            const ek = c.yuklu ? "" : " (eğitim bekleniyor)";
+        const secenek = c => {
+            const ek = (c.onerilen ? "  ★ Önerilen" : "") + (c.yuklu ? "" : " (eğitim bekleniyor)");
             return `<option value="${escapeHtml(c.id)}" ${c.yuklu ? "" : "disabled"} ${c.id === state.selectedModel ? "selected" : ""}>${escapeHtml(c.name + ek)}</option>`;
+        };
+        const gruplar = [["v2", "V2 eğitim: kodlayıcı karşılaştırması (önerilen yöntem)"], ["v1", "V1 eğitim: ilk modeller"]];
+        const hepsi = Object.values(MODEL_CONFIGS).sort((a, b) => a.sira - b.sira);
+        dd.innerHTML = gruplar.map(([tarif, etiket]) => {
+            const grup = hepsi.filter(c => (c.tarif || "v1") === tarif);
+            return grup.length ? `<optgroup label="${escapeHtml(etiket)}">${grup.map(secenek).join("")}</optgroup>` : "";
         }).join("");
     }
 

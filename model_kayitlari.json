@@ -189,7 +189,8 @@
       "mimari": "swin_t+transformer",
       "egitim_girdisi": "ham",
       "agirlik": "modeller/swint_tr/best.pth",
-      "aciklama": "Görüntü Transformer'ı (hiyerarşik pencere dikkati). Ön bölütleme yok; ham röntgenle eğitilir ve çalışır."
+      "aciklama": "Önerilen model: test setinde en yüksek BLEU-1/2/3/4, ROUGE-1/2/L değerleri. Görüntü Transformer'ı (hiyerarşik pencere dikkati); ön bölütleme yok, ham röntgenle eğitilir ve çalışır.",
+      "varsayilan": true
     },
     {
       "id": "yolo_swint_tr",

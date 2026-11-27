@@ -125,7 +125,9 @@ for _kayit in MODEL_KAYITLARI:
     print(f"[+] {_kayit['ad']} yüklendi: {rm.agirlik_yolu(_kayit).relative_to(rm.BASE_DIR).as_posix()}")
 if not RAPOR_MODELLERI:
     raise FileNotFoundError("Hiçbir rapor modelinin ağırlığı bulunamadı (model_kayitlari.json).")
-VARSAYILAN_MODEL = "yolo_densenet_transformer" if "yolo_densenet_transformer" in RAPOR_MODELLERI else next(iter(RAPOR_MODELLERI))
+# Varsayılan (önerilen) model kayıt dosyasındaki "varsayilan": true işaretinden gelir
+VARSAYILAN_MODEL = next((mid for mid, g in RAPOR_MODELLERI.items() if g["kayit"].get("varsayilan")), next(iter(RAPOR_MODELLERI)))
+print(f"[+] Önerilen (varsayılan) model: {RAPOR_MODELLERI[VARSAYILAN_MODEL]['kayit']['ad']}")
 
 # Yerel İngilizce -> Türkçe çeviri modeli (rapor metni dışarı gönderilmez)
 CEVIRMEN = rc.Cevirmen()

@@ -1,0 +1,842 @@
+{
+  "yolo_resnet_lstm": {
+    "epochlar": {
+      "1": {
+        "val_loss": 2.4547,
+        "sure_sn": 19.3
+      },
+      "2": {
+        "val_loss": 2.2011,
+        "sure_sn": 15.7
+      },
+      "3": {
+        "val_loss": 2.0898,
+        "sure_sn": 15.7
+      },
+      "4": {
+        "val_loss": 2.0254,
+        "sure_sn": 15.3
+      },
+      "5": {
+        "val_loss": 1.9892,
+        "sure_sn": 15.4
+      },
+      "6": {
+        "val_loss": 1.9661,
+        "sure_sn": 15.4
+      },
+      "7": {
+        "val_loss": 1.9483,
+        "sure_sn": 15.4
+      },
+      "8": {
+        "val_loss": 1.9494,
+        "sure_sn": 15.5
+      },
+      "9": {
+        "val_loss": 1.9353,
+        "sure_sn": 15.4
+      },
+      "10": {
+        "val_loss": 1.943,
+        "sure_sn": 15.4
+      },
+      "11": {
+        "val_loss": 1.9453,
+        "sure_sn": 15.6
+      },
+      "12": {
+        "val_loss": 1.9541,
+        "sure_sn": 15.6
+      },
+      "13": {
+        "val_loss": 1.964,
+        "sure_sn": 15.4
+      },
+      "14": {
+        "val_loss": 1.9774,
+        "sure_sn": 15.3
+      },
+      "15": {
+        "val_loss": 1.9924,
+        "sure_sn": 15.4
+      },
+      "16": {
+        "val_loss": 2.0071,
+        "sure_sn": 15.4
+      },
+      "17": {
+        "val_loss": 2.0241,
+        "sure_sn": 15.4
+      },
+      "18": {
+        "val_loss": 2.0384,
+        "sure_sn": 15.4
+      },
+      "19": {
+        "val_loss": 2.066,
+        "sure_sn": 15.3
+      },
+      "20": {
+        "val_loss": 2.0808,
+        "sure_sn": 15.4
+      },
+      "21": {
+        "val_loss": 2.1042,
+        "sure_sn": 15.6
+      },
+      "22": {
+        "val_loss": 2.1214,
+        "sure_sn": 15.6
+      },
+      "23": {
+        "val_loss": 2.1423,
+        "sure_sn": 15.4
+      },
+      "24": {
+        "val_loss": 2.157,
+        "sure_sn": 15.4
+      },
+      "25": {
+        "val_loss": 2.1802,
+        "sure_sn": 15.5
+      },
+      "26": {
+        "val_loss": 2.2111,
+        "sure_sn": 15.6
+      },
+      "27": {
+        "val_loss": 2.2245,
+        "sure_sn": 15.3
+      },
+      "28": {
+        "val_loss": 2.245,
+        "sure_sn": 15.4
+      },
+      "29": {
+        "val_loss": 2.2709,
+        "sure_sn": 15.4
+      },
+      "30": {
+        "val_loss": 2.2858,
+        "sure_sn": 15.4
+      },
+      "31": {
+        "val_loss": 2.3117,
+        "sure_sn": 15.6
+      },
+      "32": {
+        "val_loss": 2.3273,
+        "sure_sn": 15.4
+      },
+      "33": {
+        "val_loss": 2.3469,
+        "sure_sn": 15.3
+      },
+      "34": {
+        "val_loss": 2.3773,
+        "sure_sn": 15.3
+      },
+      "35": {
+        "val_loss": 2.3969,
+        "sure_sn": 15.4
+      },
+      "36": {
+        "val_loss": 2.4038,
+        "sure_sn": 15.4
+      },
+      "37": {
+        "val_loss": 2.419,
+        "sure_sn": 15.3
+      },
+      "38": {
+        "val_loss": 2.4466,
+        "sure_sn": 15.6
+      },
+      "39": {
+        "val_loss": 2.461,
+        "sure_sn": 15.4
+      },
+      "40": {
+        "val_loss": 2.4992,
+        "sure_sn": 15.6
+      },
+      "41": {
+        "val_loss": 2.4975,
+        "sure_sn": 15.6
+      },
+      "42": {
+        "val_loss": 2.5156,
+        "sure_sn": 15.3
+      },
+      "43": {
+        "val_loss": 2.5457,
+        "sure_sn": 15.6
+      },
+      "44": {
+        "val_loss": 2.5502,
+        "sure_sn": 15.5
+      },
+      "45": {
+        "val_loss": 2.567,
+        "sure_sn": 15.3
+      },
+      "46": {
+        "val_loss": 2.5881,
+        "sure_sn": 15.3
+      },
+      "47": {
+        "val_loss": 2.601,
+        "sure_sn": 15.5
+      },
+      "48": {
+        "val_loss": 2.6121,
+        "sure_sn": 15.5
+      },
+      "49": {
+        "val_loss": 2.6292,
+        "sure_sn": 15.6
+      },
+      "50": {
+        "val_loss": 2.6428,
+        "sure_sn": 15.3
+      }
+    },
+    "en_iyi_epoch": 9,
+    "toplam_epoch": 50,
+    "olcut": "loss",
+    "en_iyi_deger": 1.9353,
+    "val_goruntu": 2353,
+    "tarih": "2026-11-23T22:49:46"
+  },
+  "resnet_lstm": {
+    "epochlar": {
+      "1": {
+        "val_loss": 2.8574,
+        "sure_sn": 18.3
+      },
+      "2": {
+        "val_loss": 2.4984,
+        "sure_sn": 17.2
+      },
+      "3": {
+        "val_loss": 2.3285,
+        "sure_sn": 17.3
+      },
+      "4": {
+        "val_loss": 2.2271,
+        "sure_sn": 17.1
+      },
+      "5": {
+        "val_loss": 2.1569,
+        "sure_sn": 17.2
+      },
+      "6": {
+        "val_loss": 2.1042,
+        "sure_sn": 17.1
+      },
+      "7": {
+        "val_loss": 2.069,
+        "sure_sn": 16.9
+      },
+      "8": {
+        "val_loss": 2.0389,
+        "sure_sn": 17.2
+      },
+      "9": {
+        "val_loss": 2.0155,
+        "sure_sn": 17.2
+      },
+      "10": {
+        "val_loss": 1.9928,
+        "sure_sn": 17.2
+      },
+      "11": {
+        "val_loss": 1.9789,
+        "sure_sn": 16.7
+      },
+      "12": {
+        "val_loss": 1.9679,
+        "sure_sn": 17.0
+      },
+      "13": {
+        "val_loss": 1.9571,
+        "sure_sn": 17.1
+      },
+      "14": {
+        "val_loss": 1.951,
+        "sure_sn": 17.2
+      },
+      "15": {
+        "val_loss": 1.9494,
+        "sure_sn": 17.1
+      },
+      "16": {
+        "val_loss": 1.941,
+        "sure_sn": 17.0
+      },
+      "17": {
+        "val_loss": 1.9412,
+        "sure_sn": 17.3
+      },
+      "18": {
+        "val_loss": 1.9425,
+        "sure_sn": 17.1
+      },
+      "19": {
+        "val_loss": 1.9395,
+        "sure_sn": 17.0
+      },
+      "20": {
+        "val_loss": 1.9432,
+        "sure_sn": 17.1
+      },
+      "21": {
+        "val_loss": 1.9459,
+        "sure_sn": 17.1
+      },
+      "22": {
+        "val_loss": 1.9506,
+        "sure_sn": 17.1
+      },
+      "23": {
+        "val_loss": 1.9546,
+        "sure_sn": 17.0
+      },
+      "24": {
+        "val_loss": 1.9623,
+        "sure_sn": 17.0
+      },
+      "25": {
+        "val_loss": 1.9713,
+        "sure_sn": 17.1
+      },
+      "26": {
+        "val_loss": 1.9763,
+        "sure_sn": 17.0
+      },
+      "27": {
+        "val_loss": 1.9871,
+        "sure_sn": 17.1
+      },
+      "28": {
+        "val_loss": 1.9952,
+        "sure_sn": 17.2
+      },
+      "29": {
+        "val_loss": 2.0061,
+        "sure_sn": 17.1
+      },
+      "30": {
+        "val_loss": 2.0111,
+        "sure_sn": 17.5
+      },
+      "31": {
+        "val_loss": 2.0233,
+        "sure_sn": 17.0
+      },
+      "32": {
+        "val_loss": 2.0389,
+        "sure_sn": 17.2
+      },
+      "33": {
+        "val_loss": 2.0453,
+        "sure_sn": 17.7
+      },
+      "34": {
+        "val_loss": 2.0566,
+        "sure_sn": 17.1
+      },
+      "35": {
+        "val_loss": 2.0697,
+        "sure_sn": 17.0
+      },
+      "36": {
+        "val_loss": 2.0795,
+        "sure_sn": 17.2
+      },
+      "37": {
+        "val_loss": 2.0956,
+        "sure_sn": 17.2
+      },
+      "38": {
+        "val_loss": 2.1059,
+        "sure_sn": 17.2
+      },
+      "39": {
+        "val_loss": 2.1229,
+        "sure_sn": 16.7
+      },
+      "40": {
+        "val_loss": 2.1404,
+        "sure_sn": 17.0
+      },
+      "41": {
+        "val_loss": 2.1485,
+        "sure_sn": 17.2
+      },
+      "42": {
+        "val_loss": 2.1598,
+        "sure_sn": 17.2
+      },
+      "43": {
+        "val_loss": 2.1782,
+        "sure_sn": 17.2
+      },
+      "44": {
+        "val_loss": 2.1847,
+        "sure_sn": 17.2
+      },
+      "45": {
+        "val_loss": 2.2072,
+        "sure_sn": 17.2
+      },
+      "46": {
+        "val_loss": 2.2206,
+        "sure_sn": 17.3
+      },
+      "47": {
+        "val_loss": 2.2352,
+        "sure_sn": 17.0
+      },
+      "48": {
+        "val_loss": 2.247,
+        "sure_sn": 16.6
+      },
+      "49": {
+        "val_loss": 2.2583,
+        "sure_sn": 17.0
+      },
+      "50": {
+        "val_loss": 2.2779,
+        "sure_sn": 16.9
+      }
+    },
+    "en_iyi_epoch": 19,
+    "toplam_epoch": 50,
+    "olcut": "loss",
+    "en_iyi_deger": 1.9395,
+    "val_goruntu": 2353,
+    "tarih": "2026-11-23T23:04:24"
+  },
+  "yolo_densenet_transformer": {
+    "epochlar": {
+      "1": {
+        "val_loss": 3.1856,
+        "sure_sn": 15.4
+      },
+      "2": {
+        "val_loss": 2.8743,
+        "sure_sn": 15.2
+      },
+      "3": {
+        "val_loss": 2.6994,
+        "sure_sn": 15.1
+      },
+      "4": {
+        "val_loss": 2.5815,
+        "sure_sn": 15.0
+      },
+      "5": {
+        "val_loss": 2.4868,
+        "sure_sn": 15.1
+      },
+      "6": {
+        "val_loss": 2.4288,
+        "sure_sn": 15.1
+      },
+      "7": {
+        "val_loss": 2.3775,
+        "sure_sn": 15.0
+      },
+      "8": {
+        "val_loss": 2.3294,
+        "sure_sn": 15.1
+      },
+      "9": {
+        "val_loss": 2.3018,
+        "sure_sn": 15.1
+      },
+      "10": {
+        "val_loss": 2.2619,
+        "sure_sn": 15.1
+      },
+      "11": {
+        "val_loss": 2.2394,
+        "sure_sn": 15.3
+      },
+      "12": {
+        "val_loss": 2.2201,
+        "sure_sn": 15.3
+      },
+      "13": {
+        "val_loss": 2.2067,
+        "sure_sn": 15.2
+      },
+      "14": {
+        "val_loss": 2.2013,
+        "sure_sn": 15.2
+      },
+      "15": {
+        "val_loss": 2.2015,
+        "sure_sn": 15.3
+      },
+      "16": {
+        "val_loss": 2.2009,
+        "sure_sn": 15.2
+      },
+      "17": {
+        "val_loss": 2.21,
+        "sure_sn": 15.3
+      },
+      "18": {
+        "val_loss": 2.2204,
+        "sure_sn": 15.2
+      },
+      "19": {
+        "val_loss": 2.234,
+        "sure_sn": 15.1
+      },
+      "20": {
+        "val_loss": 2.2476,
+        "sure_sn": 15.2
+      },
+      "21": {
+        "val_loss": 2.2662,
+        "sure_sn": 15.1
+      },
+      "22": {
+        "val_loss": 2.2869,
+        "sure_sn": 15.2
+      },
+      "23": {
+        "val_loss": 2.308,
+        "sure_sn": 15.2
+      },
+      "24": {
+        "val_loss": 2.3266,
+        "sure_sn": 15.1
+      },
+      "25": {
+        "val_loss": 2.3567,
+        "sure_sn": 15.3
+      },
+      "26": {
+        "val_loss": 2.3748,
+        "sure_sn": 15.2
+      },
+      "27": {
+        "val_loss": 2.3977,
+        "sure_sn": 15.0
+      },
+      "28": {
+        "val_loss": 2.4226,
+        "sure_sn": 15.0
+      },
+      "29": {
+        "val_loss": 2.4579,
+        "sure_sn": 15.1
+      },
+      "30": {
+        "val_loss": 2.4851,
+        "sure_sn": 15.1
+      },
+      "31": {
+        "val_loss": 2.5111,
+        "sure_sn": 15.4
+      },
+      "32": {
+        "val_loss": 2.5392,
+        "sure_sn": 15.2
+      },
+      "33": {
+        "val_loss": 2.5581,
+        "sure_sn": 15.3
+      },
+      "34": {
+        "val_loss": 2.5898,
+        "sure_sn": 15.2
+      },
+      "35": {
+        "val_loss": 2.6116,
+        "sure_sn": 15.1
+      },
+      "36": {
+        "val_loss": 2.6374,
+        "sure_sn": 15.1
+      },
+      "37": {
+        "val_loss": 2.6709,
+        "sure_sn": 15.1
+      },
+      "38": {
+        "val_loss": 2.6944,
+        "sure_sn": 15.3
+      },
+      "39": {
+        "val_loss": 2.716,
+        "sure_sn": 15.3
+      },
+      "40": {
+        "val_loss": 2.7446,
+        "sure_sn": 15.2
+      },
+      "41": {
+        "val_loss": 2.764,
+        "sure_sn": 15.1
+      },
+      "42": {
+        "val_loss": 2.7978,
+        "sure_sn": 15.2
+      },
+      "43": {
+        "val_loss": 2.8268,
+        "sure_sn": 15.2
+      },
+      "44": {
+        "val_loss": 2.8288,
+        "sure_sn": 15.2
+      },
+      "45": {
+        "val_loss": 2.8727,
+        "sure_sn": 15.3
+      },
+      "46": {
+        "val_loss": 2.8827,
+        "sure_sn": 15.3
+      },
+      "47": {
+        "val_loss": 2.9224,
+        "sure_sn": 15.3
+      },
+      "48": {
+        "val_loss": 2.9365,
+        "sure_sn": 15.2
+      },
+      "49": {
+        "val_loss": 2.962,
+        "sure_sn": 15.3
+      },
+      "50": {
+        "val_loss": 2.9822,
+        "sure_sn": 15.2
+      }
+    },
+    "en_iyi_epoch": 16,
+    "toplam_epoch": 50,
+    "olcut": "loss",
+    "en_iyi_deger": 2.2009,
+    "val_goruntu": 2353,
+    "tarih": "2026-11-23T23:17:20"
+  },
+  "densenet_transformer": {
+    "epochlar": {
+      "1": {
+        "val_loss": 2.8248,
+        "sure_sn": 19.3
+      },
+      "2": {
+        "val_loss": 2.5228,
+        "sure_sn": 18.5
+      },
+      "3": {
+        "val_loss": 2.3674,
+        "sure_sn": 18.6
+      },
+      "4": {
+        "val_loss": 2.2656,
+        "sure_sn": 18.7
+      },
+      "5": {
+        "val_loss": 2.201,
+        "sure_sn": 18.7
+      },
+      "6": {
+        "val_loss": 2.1461,
+        "sure_sn": 18.6
+      },
+      "7": {
+        "val_loss": 2.1124,
+        "sure_sn": 18.6
+      },
+      "8": {
+        "val_loss": 2.0789,
+        "sure_sn": 18.6
+      },
+      "9": {
+        "val_loss": 2.0571,
+        "sure_sn": 18.8
+      },
+      "10": {
+        "val_loss": 2.0377,
+        "sure_sn": 18.7
+      },
+      "11": {
+        "val_loss": 2.028,
+        "sure_sn": 18.5
+      },
+      "12": {
+        "val_loss": 2.0208,
+        "sure_sn": 18.4
+      },
+      "13": {
+        "val_loss": 2.0198,
+        "sure_sn": 18.8
+      },
+      "14": {
+        "val_loss": 2.0151,
+        "sure_sn": 18.7
+      },
+      "15": {
+        "val_loss": 2.0214,
+        "sure_sn": 18.7
+      },
+      "16": {
+        "val_loss": 2.0264,
+        "sure_sn": 18.6
+      },
+      "17": {
+        "val_loss": 2.0331,
+        "sure_sn": 18.6
+      },
+      "18": {
+        "val_loss": 2.041,
+        "sure_sn": 18.7
+      },
+      "19": {
+        "val_loss": 2.0555,
+        "sure_sn": 18.6
+      },
+      "20": {
+        "val_loss": 2.0615,
+        "sure_sn": 18.6
+      },
+      "21": {
+        "val_loss": 2.0772,
+        "sure_sn": 18.7
+      },
+      "22": {
+        "val_loss": 2.091,
+        "sure_sn": 18.7
+      },
+      "23": {
+        "val_loss": 2.1051,
+        "sure_sn": 18.7
+      },
+      "24": {
+        "val_loss": 2.1235,
+        "sure_sn": 18.6
+      },
+      "25": {
+        "val_loss": 2.1452,
+        "sure_sn": 18.6
+      },
+      "26": {
+        "val_loss": 2.1563,
+        "sure_sn": 18.7
+      },
+      "27": {
+        "val_loss": 2.1832,
+        "sure_sn": 18.6
+      },
+      "28": {
+        "val_loss": 2.2045,
+        "sure_sn": 18.4
+      },
+      "29": {
+        "val_loss": 2.2186,
+        "sure_sn": 18.6
+      },
+      "30": {
+        "val_loss": 2.2383,
+        "sure_sn": 18.6
+      },
+      "31": {
+        "val_loss": 2.2518,
+        "sure_sn": 18.6
+      },
+      "32": {
+        "val_loss": 2.2781,
+        "sure_sn": 18.6
+      },
+      "33": {
+        "val_loss": 2.2947,
+        "sure_sn": 18.2
+      },
+      "34": {
+        "val_loss": 2.3214,
+        "sure_sn": 18.4
+      },
+      "35": {
+        "val_loss": 2.3236,
+        "sure_sn": 18.5
+      },
+      "36": {
+        "val_loss": 2.3483,
+        "sure_sn": 18.7
+      },
+      "37": {
+        "val_loss": 2.3734,
+        "sure_sn": 18.7
+      },
+      "38": {
+        "val_loss": 2.3908,
+        "sure_sn": 18.6
+      },
+      "39": {
+        "val_loss": 2.4093,
+        "sure_sn": 18.7
+      },
+      "40": {
+        "val_loss": 2.4304,
+        "sure_sn": 18.8
+      },
+      "41": {
+        "val_loss": 2.4481,
+        "sure_sn": 18.7
+      },
+      "42": {
+        "val_loss": 2.481,
+        "sure_sn": 18.8
+      },
+      "43": {
+        "val_loss": 2.4852,
+        "sure_sn": 18.5
+      },
+      "44": {
+        "val_loss": 2.5111,
+        "sure_sn": 18.5
+      },
+      "45": {
+        "val_loss": 2.5195,
+        "sure_sn": 18.5
+      },
+      "46": {
+        "val_loss": 2.5333,
+        "sure_sn": 18.3
+      },
+      "47": {
+        "val_loss": 2.5586,
+        "sure_sn": 18.6
+      },
+      "48": {
+        "val_loss": 2.5631,
+        "sure_sn": 18.6
+      },
+      "49": {
+        "val_loss": 2.5866,
+        "sure_sn": 18.7
+      },
+      "50": {
+        "val_loss": 2.6118,
+        "sure_sn": 18.7
+      }
+    },
+    "en_iyi_epoch": 14,
+    "toplam_epoch": 50,
+    "olcut": "loss",
+    "en_iyi_deger": 2.0151,
+    "val_goruntu": 2353,
+    "tarih": "2026-11-23T23:33:08"
+  }
+}

@@ -35,7 +35,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, help="model_kayitlari.json'daki id")
     ap.add_argument("--epochs", type=int, default=50)
-    ap.add_argument("--batch", type=int, default=4)
+    ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--workers", type=int, default=2)
     args = ap.parse_args()
 
