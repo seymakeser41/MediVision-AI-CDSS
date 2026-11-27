@@ -124,11 +124,26 @@ pip install -r requirements.txt
 ```
 
 ### 4. Model Ağırlıklarını İndirin (.pth ve .pt)
-GitHub'ın 100 MB dosya sınırı nedeniyle eğitilmiş model dosyaları bu repoda bulunmaz. Ağırlıkları aşağıdaki bağlantıdan indirin:
+GitHub'ın 100 MB dosya sınırı nedeniyle eğitilmiş model dosyaları bu repoda bulunmaz. Ağırlıkları aşağıdaki bağlantıdan indirin (toplam ~1,6 GB):
 
-🔗 [Model Ağırlıkları (Google Drive)](https://drive.google.com/drive/folders/1tV8YrNpXFPdYoWOnFJzCwPnh625aMW6O?usp=drive_link)
+🔗 **[Model Ağırlıkları (Google Drive)](https://drive.google.com/drive/folders/1tV8YrNpXFPdYoWOnFJzCwPnh625aMW6O?usp=drive_link)**
 
-İndirdiğiniz dosyaları (örn. `best.pt`, `vlm_transformer_epoch_20.pth`) projenin ana dizinine (`app.py` ile aynı yere) kopyalayın.
+Drive klasöründeki yapıyı **olduğu gibi** projenin ana dizinine (`app.py` ile aynı yere) kopyalayın:
+
+```
+MediVision-AI-CDSS/
+├── app.py
+├── best.pt                         ← YOLO11n-seg akciğer bölütleme (ham röntgenle eğitilmiş)
+└── modeller/
+    ├── swint_tr/best.pth           ← önerilen model (Swin-T + Transformer)
+    ├── d121_tr/best.pth
+    ├── ...                         ← diğer 14 karşılaştırma modeli
+    └── yolo_vgg19_tr/best.pth
+```
+
+* **En az gerekenler:** `best.pt` ve `modeller/swint_tr/best.pth`. Ağırlığı bulunmayan modeller açılışta atlanır ve kıyaslama panelinde "eğitim bekleniyor" olarak görünür; sistem yine çalışır.
+* Model klasör adları `model_kayitlari.json` dosyasındaki `id` değerleriyle aynı olmalıdır.
+* Türkçe rapor için kullanılan çeviri modeli (`Helsinki-NLP/opus-mt-tc-big-en-tr`, ~1 GB) ilk çalıştırmada internetten **bir kez** otomatik indirilir; sonrasında çevrimdışı çalışır.
 
 ### 5. Sistemi Başlatın
 Windows'ta `baslat_web.bat` dosyasına çift tıklayın veya komut satırından:
