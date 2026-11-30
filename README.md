@@ -108,9 +108,9 @@ Doğrulama setinde maske mAP50: %98.6, mAP50-95: %92.9 (58 epoch).
 ## 🚀 4. Kurulum ve Çalıştırma
 
 ### 1. Gereksinimler
-* Python 3.10 veya üzeri
+* Python 3.10 – 3.13 (3.14 henüz desteklenmiyor)
 * Git
-* CUDA destekli NVIDIA GPU (önerilen; sistem CPU ile de çalışır)
+* NVIDIA ekran kartı önerilir; yoksa sistem işlemci (CPU) ile de çalışır, yalnızca analiz daha yavaş olur
 
 ### 2. Projeyi Klonlayın
 ```bash
@@ -118,10 +118,27 @@ git clone https://github.com/seymakeser41/MediVision-AI-CDSS.git
 cd MediVision-AI-CDSS
 ```
 
-### 3. Kütüphaneleri Kurun
+### 3. Sanal Ortam Oluşturun ve Kütüphaneleri Kurun
+Paketlerin bilgisayardaki diğer Python projeleriyle karışmaması için proje klasöründe bir sanal ortam (`.venv`) oluşturun:
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows (macOS/Linux: source .venv/bin/activate)
+python -m pip install --upgrade pip
+```
+
+**NVIDIA ekran kartı varsa** önce PyTorch'un CUDA sürümünü, ardından diğer paketleri kurun:
+```bash
+pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt
+```
+> RTX 50xx serisi kartlarda `cu126` yerine `cu128` yazın. Kurulumdan sonra `python -c "import torch; print(torch.cuda.is_available())"` komutu `True` yazmalıdır.
+
+**Ekran kartı yoksa** yalnızca:
 ```bash
 pip install -r requirements.txt
 ```
+
+> ⚠️ `requirements.txt` dosyasında `+cu118` gibi CUDA etiketli sürümler bulunmaz; bu sürümler normal pip deposunda olmadığı için `No matching distribution found for torchaudio==2.7.1+cu118` gibi hatalara yol açar. Bu hatayı alırsanız depoyu güncelleyin (`git pull`).
 
 ### 4. Model Ağırlıklarını İndirin (.pth ve .pt)
 GitHub'ın 100 MB dosya sınırı nedeniyle eğitilmiş model dosyaları bu repoda bulunmaz. Ağırlıkları aşağıdaki bağlantıdan indirin (toplam ~1,6 GB):
@@ -146,7 +163,7 @@ MediVision-AI-CDSS/
 * Türkçe rapor için kullanılan çeviri modeli (`Helsinki-NLP/opus-mt-tc-big-en-tr`, ~1 GB) ilk çalıştırmada internetten **bir kez** otomatik indirilir; sonrasında çevrimdışı çalışır.
 
 ### 5. Sistemi Başlatın
-Windows'ta `baslat_web.bat` dosyasına çift tıklayın veya komut satırından:
+Windows'ta `baslat_web.bat` dosyasına çift tıklayın (proje klasöründeki `.venv` sanal ortamını kendisi bulur) veya sanal ortam etkinken komut satırından:
 ```bash
 python app.py
 ```

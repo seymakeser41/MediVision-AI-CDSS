@@ -11,3 +11,5 @@ weights/
 Ultralytics/
 .env
 uretilen_raporlar/
+.venv/
+.vscode/

@@ -13,6 +13,14 @@ echo [*] Modeller yuklendiginde tarayiciniz (http://localhost:8000) otomatik aci
 echo.
 cd /d "%~dp0"
 
-.\medikal_env\Scripts\python.exe app.py
+if exist "medikal_env\Scripts\python.exe" (
+    set "PY=medikal_env\Scripts\python.exe"
+) else if exist ".venv\Scripts\python.exe" (
+    set "PY=.venv\Scripts\python.exe"
+) else (
+    set "PY=python"
+)
+echo [*] Kullanilan Python: %PY%
+"%PY%" app.py
 
 pause
