@@ -27,14 +27,14 @@ import torch
 from nltk.translate.bleu_score import corpus_bleu
 from rouge_score import rouge_scorer
 
+import klinik_etiketleyici as ke
 import rapor_modelleri as rm
 
 
 def meteor_fonksiyonu():
-    try:
-        import nltk
-        nltk.data.find("corpora/wordnet")
+    try:  # wordnet .zip olarak da saklanabildiği için doğrudan bir deneme hesaplaması yapılır
         from nltk.translate.meteor_score import meteor_score
+        meteor_score([["heart", "size", "is", "normal"]], ["heart", "is", "normal"])
         return meteor_score
     except LookupError:
         return None
@@ -123,13 +123,18 @@ def main():
         dosyalar = dosyalar[: args.limit]
 
     referanslar, tahminler = [], {k["id"]: [] for k, _ in modeller}
+    ham_referanslar, kimlikler = [], []  # klinik etkinlik (CE) için noktalamalı referans metin
+    guvenler = {k["id"]: [] for k, _ in modeller}
     sureler = {k["id"]: [] for k, _ in modeller}
     yolo_sureleri = []
     for i, yol in enumerate(dosyalar, 1):
         rapor_yolu = rm.VERI["rapor"]["test"] / f"{yol.stem}.json"
         if not rapor_yolu.exists():
             continue
-        referanslar.append(rm.metni_tokenle(json.loads(rapor_yolu.read_text(encoding="utf-8")).get("clinical_report", "")))
+        ham = json.loads(rapor_yolu.read_text(encoding="utf-8")).get("clinical_report", "")
+        referanslar.append(rm.metni_tokenle(ham))
+        ham_referanslar.append(ham)
+        kimlikler.append(yol.stem)
         img = cv2.imread(str(yol))
         ham_t = rm.goruntu_tensoru(img, device)
         maskeli_t = None
@@ -140,7 +145,9 @@ def main():
             maskeli_t = rm.goruntu_tensoru(cv2.bitwise_and(img, img, mask=maske), device)
         for k, m in modeller:
             t0 = time.time()
-            tahminler[k["id"]].append(rm.rapor_uret(m, k["mimari"], maskeli_t if k.get("bolutleme") else ham_t))
+            a = rm.rapor_uret_aciklamali(m, k["mimari"], maskeli_t if k.get("bolutleme") else ham_t)
+            tahminler[k["id"]].append(a["kelimeler"])
+            guvenler[k["id"]].append(float(np.mean(a["guven"])) if a["guven"] else 0.0)
             sureler[k["id"]].append((time.time() - t0) * 1000)
         if i % 200 == 0 or i == len(dosyalar):
             print(f"  {i}/{len(dosyalar)}", flush=True)
@@ -156,6 +163,7 @@ def main():
         r = [scorer.score(" ".join(a), " ".join(b)) for a, b in zip(referanslar, hyp)]
         bilgi = rm.egitim_bilgisi(k)
         dogrulama = rm.dogrulama_bilgisi(k) if args.epoch is None else None
+        ce = ke.ce_metrikleri(ham_referanslar, [" ".join(h) for h in hyp])
         sonuc = {
             "tur": "rapor",
             "goruntu_sayisi": len(hyp),
@@ -168,6 +176,9 @@ def main():
             "rougeL": yuzde(np.mean([s["rougeL"].fmeasure for s in r])),
             "meteor": yuzde(np.mean([meteor([a], b) for a, b in zip(referanslar, hyp)])) if meteor else None,
             "benzersiz_rapor_orani": yuzde(len({" ".join(h) for h in hyp}) / max(1, len(hyp))),
+            "ce_kesinlik": ce["ce_kesinlik"], "ce_duyarlilik": ce["ce_duyarlilik"], "ce_f1": ce["ce_f1"],
+            "ce_makro_f1": ce["ce_makro_f1"], "ce_gozlem": ce["gozlem"],
+            "ort_guven": yuzde(np.mean(guvenler[k["id"]])),
             "ort_uzunluk": round(float(np.mean([len(h) for h in hyp])), 1),
             "ref_ort_uzunluk": round(float(np.mean([len(x) for x in referanslar])), 1),
             "ort_sure_ms": round(float(np.mean(sureler[k["id"]])), 1),
@@ -183,8 +194,15 @@ def main():
             "tarih": datetime.now().isoformat(timespec="seconds"),
         }
         sonuclar[k["id"]] = sonuc
+        # Üretilen raporlar saklanır: metrikler yeniden üretim yapmadan tekrar hesaplanabilir
+        if not args.limit:
+            kayit_dir = rm.BASE_DIR / "uretilen_raporlar"
+            kayit_dir.mkdir(exist_ok=True)
+            (kayit_dir / f"{k['id']}{'_epoch' + str(args.epoch) if args.epoch else ''}.json").write_text(json.dumps(
+                [{"id": i, "rapor": " ".join(h), "guven": round(g, 4)} for i, h, g in zip(kimlikler, hyp, guvenler[k["id"]])],
+                ensure_ascii=False), encoding="utf-8")
         print(f"\n{k['ad']}: " + ", ".join(f"{a}={sonuc[a]}" for a in
-              ("bleu1", "bleu4", "rouge1", "rougeL", "meteor", "benzersiz_rapor_orani", "ort_uzunluk", "ort_sure_ms")))
+              ("bleu1", "bleu4", "rouge1", "rougeL", "meteor", "ce_f1", "benzersiz_rapor_orani", "ort_guven", "ort_sure_ms")))
 
     sonuc_dosyasi.write_text(json.dumps(sonuclar, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nSonuçlar kaydedildi: {sonuc_dosyasi.name}")

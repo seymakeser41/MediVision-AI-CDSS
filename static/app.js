@@ -158,6 +158,14 @@ document.addEventListener("DOMContentLoaded", () => {
         themeIcon: document.getElementById("themeIcon"),
         btnQuickGuide: document.getElementById("btnQuickGuide"),
         infoModal: document.getElementById("infoModal"),
+        infoModalBody: document.getElementById("infoModalBody"),
+        xaiCanvas: document.getElementById("xaiCanvas"),
+        xaiTokens: document.getElementById("xaiTokens"),
+        xaiStats: document.getElementById("xaiStats"),
+        xaiAciklama: document.getElementById("xaiAciklama"),
+        btnXaiTumu: document.getElementById("btnXaiTumu"),
+        chkXaiOverlay: document.getElementById("chkXaiOverlay"),
+        selXaiYontem: document.getElementById("selXaiYontem"),
         btnCloseModal: document.getElementById("btnCloseModal"),
 
         // Model Kıyaslama & Metrik Modalı
@@ -689,6 +697,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fillModelDropdown();
             updateModelInfoCard(state.selectedModel);
             renderBenchmark(data);
+            renderInfoModal(data);
         } catch (err) {
             console.warn("Model kaydı yüklenemedi:", err);
         }
@@ -765,7 +774,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const metrikler = [
             ["bleu1", "BLEU-1"], ["bleu2", "BLEU-2"], ["bleu3", "BLEU-3"], ["bleu4", "BLEU-4"],
             ["rouge1", "ROUGE-1"], ["rouge2", "ROUGE-2"], ["rougeL", "ROUGE-L"], ["meteor", "METEOR"],
-            ["benzersiz_rapor_orani", "Benzersiz Rapor"]
+            ["ce_f1", "CE-F1 (yakl.)"], ["ort_guven", "Ort. Güven"], ["benzersiz_rapor_orani", "Benzersiz Rapor"]
         ];
         const enIyi = {};
         metrikler.forEach(([k]) => {
@@ -823,6 +832,7 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.benchNote.innerHTML = [
                 `Tüm değerler <code>degerlendir_rapor_modelleri.py</code> ile ${data.dataset_info.test_count.toLocaleString("tr-TR")} görüntülük test setinde, web uygulamasıyla aynı akışla (ham röntgen → [YOLO] → rapor modeli) ölçülür. BLEU corpus düzeyinde, ROUGE F1 ortalaması olarak hesaplanır.`,
                 "<b>Benzersiz Rapor</b>: test setindeki farklı rapor sayısının görüntü sayısına oranı. Düşük değer, modelin görüntüden bağımsız kalıp rapor ürettiğini gösterir.",
+                "<b>CE-F1 (yaklaşık)</b>: klinik etkinlik. Üretilen ve gerçek raporun FINDINGS + IMPRESSION bölümlerinden 14 CheXpert gözlemi aynı kural tabanlı etiketleyiciyle (<code>klinik_etiketleyici.py</code>, olumsuzluk dikkate alınarak) çıkarılır; mikro F1 verilir. Resmî CheXpert/CheXbert etiketleyicisi olmadığı için literatürle birebir karşılaştırılmamalıdır. <b>Ort. Güven</b>: üretilen kelimelere modelin verdiği ortalama olasılık.",
                 eksik.length ? `<span class="text-warning">Uyarı: ${eksik.map(m => escapeHtml(m.ad)).join(", ")} yalnızca ${eksik.map(m => m.sonuc.goruntu_sayisi).join("/")} görüntüde ölçülmüş (deneme ölçümü); tam test seti için betiği --limit olmadan çalıştırın.</span>` : "",
                 meteorYok ? "METEOR için bir kez <code>python -m nltk.downloader wordnet omw-1.4</code> çalıştırıp ölçümü yenileyin." : ""
             ].filter(Boolean).map(t => `<span class="bench-note-line">${t}</span>`).join("");
@@ -832,6 +842,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (elements.benchKpiGrid) {
             const enIyiModel = k => olculen.length ? olculen.reduce((a, b) => (b.sonuc[k] > a.sonuc[k] ? b : a)) : null;
             const b4 = enIyiModel("bleu4"), rl = enIyiModel("rougeL");
+            const ceVar = olculen.filter(m => m.sonuc.ce_f1 !== undefined && m.sonuc.ce_f1 !== null);
+            const ce = ceVar.length ? ceVar.reduce((a, b) => (b.sonuc.ce_f1 > a.sonuc.ce_f1 ? b : a)) : null;
             const sr = seg && seg.sonuc ? seg.sonuc : {};
             const bekleyen = rapor.filter(m => m.durum === "egitim_bekleniyor").length;
             const kart = (icon, label, val, sub, vurgu) => `
@@ -846,6 +858,7 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.benchKpiGrid.innerHTML =
                 kart("award", "En Yüksek BLEU-4", b4 ? fmtPct(b4.sonuc.bleu4) : "-", b4 ? escapeHtml(b4.ad) : "Henüz ölçüm yok", true) +
                 kart("file-text", "En Yüksek ROUGE-L", rl ? fmtPct(rl.sonuc.rougeL) : "-", rl ? escapeHtml(rl.ad) : "Henüz ölçüm yok") +
+                kart("stethoscope", "En Yüksek Klinik Doğruluk (CE-F1)", ce ? fmtPct(ce.sonuc.ce_f1) : "-", ce ? escapeHtml(ce.ad) : "Ölçüm yenilenmeli") +
                 kart("scan", "YOLO11-seg Akciğer Bölütleme", `${fmtPct(sr.dice)} Dice`, `IoU ${fmtPct(sr.iou)} · mAP50 ${fmtPct(sr.map50)}`) +
                 kart("list-checks", "Ölçülen Rapor Modeli", `${olculen.length} / ${rapor.length}`,
                      bekleyen ? `${bekleyen} model eğitim bekliyor` : "Tüm modeller hazır");
@@ -891,7 +904,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="aac-body">
                         <p class="aac-desc"><b>${escapeHtml(c.baz.ad)}</b> → <b>${escapeHtml(c.yeni.ad)}</b></p>
                         ${hazir ? `<table class="abl-table"><thead><tr><th>Metrik</th><th>Önce</th><th>Sonra</th><th>Fark</th></tr></thead>
-                            <tbody>${[["bleu4", "BLEU-4"], ["rougeL", "ROUGE-L"], ["meteor", "METEOR"], ["benzersiz_rapor_orani", "Benzersiz Rapor"]].map(satir).join("")}</tbody></table>`
+                            <tbody>${[["bleu4", "BLEU-4"], ["rougeL", "ROUGE-L"], ["meteor", "METEOR"], ["ce_f1", "CE-F1"], ["benzersiz_rapor_orani", "Benzersiz Rapor"]].map(satir).join("")}</tbody></table>`
                           : `<p class="bench-status wait"><i data-lucide="hourglass"></i> Karşılaştırma için: ${escapeHtml(eksik.join(", "))}.</p>`}
                     </div>
                 </div>`;
@@ -910,7 +923,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>`).join("")}</div>`;
             };
             elements.benchChartArea.innerHTML = olculen.length
-                ? grup("bleu4", "BLEU-4") + grup("rougeL", "ROUGE-L") + grup("benzersiz_rapor_orani", "Benzersiz Rapor Oranı") +
+                ? grup("bleu4", "BLEU-4") + grup("rougeL", "ROUGE-L") + (olculen.some(m => m.sonuc.ce_f1 != null) ? grup("ce_f1", "Klinik Doğruluk (CE-F1, yaklaşık)") : "") + grup("benzersiz_rapor_orani", "Benzersiz Rapor Oranı") +
                   `<p class="bench-note"><span class="bench-legend seg"></span> Ön bölütlemeli &nbsp; <span class="bench-legend raw"></span> Ön bölütlemesiz</p>`
                 : `<p class="bench-note">Henüz ölçülmüş rapor modeli yok.</p>`;
         }
@@ -1190,6 +1203,290 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Seçilen Modele Göre Raporu, CDSS Triyajını ve Metrikleri Anlık Olarak Güncelle
+    // ================= AÇIKLANABİLİRLİK (XAI) =================
+    // Bulgu (klinik) kelimeleri: "Bulgu kelimeleri" görünümünde yalnızca bunların dikkati ortalanır
+    const KLINIK_KELIMELER = /^(effusions?|pneumothorax|cardiomegaly|edema|opacit(y|ies)|consolidation|atelectasis|pneumonia|nodules?|mass|enlarged|enlargement|congestion|infiltrates?|fracture|tube|catheter|line|pacemaker|right|left|bilateral|basilar|bibasilar|apical|base|bases|lobe|heart|cardiac|mediastinal|hilar|pleural|lung|lungs|normal|clear|stable|unchanged|mild|moderate|severe|small|large)$/i;
+
+    const xaiState = { veri: null, img: null, secili: null, girdi: null };
+
+    function jetRenk(v) {
+        // 0..1 -> mavi..kırmızı (jet)
+        const r = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 3)));
+        const g = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 2)));
+        const b = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 1)));
+        return [r * 255, g * 255, b * 255];
+    }
+
+    function ortalamaHarita(dikkat, indeksler) {
+        const n = dikkat[0].length, top = new Array(n).fill(0);
+        let say = 0;
+        indeksler.forEach(i => { if (dikkat[i]) { dikkat[i].forEach((v, j) => { top[j] += v; }); say++; } });
+        return say ? top.map(v => v / say) : null;
+    }
+
+    // 7x7 haritadaki en yüksek hücreyi anatomik bölgeye çevirir (PA görüntü: görüntünün solu = hastanın sağı)
+    function bolgeAdi(harita, izgara) {
+        let enb = 0;
+        harita.forEach((v, i) => { if (v > harita[enb]) enb = i; });
+        const satir = Math.floor(enb / izgara), sutun = enb % izgara;
+        const dikey = satir < izgara / 3 ? "üst" : (satir < (2 * izgara) / 3 ? "orta" : "alt");
+        const orta = Math.floor(izgara / 2);
+        const yatay = sutun < orta ? "hastanın sağı" : (sutun > orta ? "hastanın solu" : "orta hat (mediasten)");
+        return `${dikey} zon, ${yatay}`;
+    }
+
+    // Odak: dikkatin en yoğun 5 bölgede toplanan payı (49 bölgeye eşit dağılımda ~%10)
+    function odakPayi(harita) {
+        const top = harita.reduce((a, b) => a + b, 0) || 1;
+        return [...harita].sort((x, y) => y - x).slice(0, 5).reduce((a, b) => a + b, 0) / top;
+    }
+
+    function xaiCiz(harita) {
+        const cv = elements.xaiCanvas, img = xaiState.img;
+        if (!cv) return;
+        const ctx = cv.getContext("2d");
+        if (!img || !img.complete || !img.naturalWidth) {
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            return;
+        }
+        // Tuval görüntünün en-boy oranını korur; model girdisi 224x224'e gerilerek verildiği için 7x7 ızgara tüm görüntüye yayılır
+        const olcek = 448 / Math.max(img.naturalWidth, img.naturalHeight);
+        cv.width = Math.round(img.naturalWidth * olcek);
+        cv.height = Math.round(img.naturalHeight * olcek);
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        if (!harita || (elements.chkXaiOverlay && !elements.chkXaiOverlay.checked)) return;
+
+        const n = xaiState.veri.izgara || 7, K = 112;
+        const mn = Math.min(...harita), mx = Math.max(...harita), aralik = (mx - mn) || 1;
+        const norm = harita.map(v => (v - mn) / aralik);
+        const kucuk = document.createElement("canvas");
+        kucuk.width = K; kucuk.height = K;
+        const kctx = kucuk.getContext("2d"), id = kctx.createImageData(K, K);
+        for (let y = 0; y < K; y++) {
+            for (let x = 0; x < K; x++) {
+                // çift doğrusal (bilinear) aradeğerleme: hücre merkezleri arasında
+                const gx = Math.max(0, Math.min(n - 1, (x + 0.5) / K * n - 0.5));
+                const gy = Math.max(0, Math.min(n - 1, (y + 0.5) / K * n - 0.5));
+                const x0 = Math.floor(gx), y0 = Math.floor(gy), x1 = Math.min(n - 1, x0 + 1), y1 = Math.min(n - 1, y0 + 1);
+                const fx = gx - x0, fy = gy - y0;
+                const v = norm[y0 * n + x0] * (1 - fx) * (1 - fy) + norm[y0 * n + x1] * fx * (1 - fy) +
+                          norm[y1 * n + x0] * (1 - fx) * fy + norm[y1 * n + x1] * fx * fy;
+                const [r, g, b] = jetRenk(v), o = (y * K + x) * 4;
+                id.data[o] = r; id.data[o + 1] = g; id.data[o + 2] = b;
+                id.data[o + 3] = Math.round(255 * (0.12 + 0.5 * v));  // düşük dikkat neredeyse saydam
+            }
+        }
+        kctx.putImageData(id, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(kucuk, 0, 0, cv.width, cv.height);
+    }
+
+    // İki haritanın 49 bölge üzerindeki sıra (Spearman) korelasyonu
+    function spearman(a, b) {
+        const sira = x => { const s = x.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]); const r = new Array(x.length); s.forEach(([, i], k) => { r[i] = k; }); return r; };
+        const ra = sira(a), rb = sira(b), n = a.length, ma = (n - 1) / 2;
+        let sab = 0, saa = 0, sbb = 0;
+        for (let i = 0; i < n; i++) { const da = ra[i] - ma, db = rb[i] - ma; sab += da * db; saa += da * da; sbb += db * db; }
+        return sab / Math.sqrt(saa * sbb || 1);
+    }
+
+    function gradcamOrtalama(v, indeksler) {
+        const gc = v.gradcam || {};
+        const haritalar = indeksler.map(i => gc[String(i)]).filter(Boolean).map(h => { const t = h.reduce((a, b) => a + b, 0) || 1; return h.map(x => x / t); });
+        return haritalar.length ? ortalamaHarita(haritalar, haritalar.map((_, i) => i)) : null;
+    }
+
+    function xaiGoster(secim) {
+        const v = xaiState.veri;
+        if (!v) return;
+        xaiState.secili = secim;
+        const yontem = (elements.selXaiYontem && elements.selXaiYontem.value) || "dikkat";
+        let harita = null, baslik = "", uyum = null;
+        if (yontem === "gradcam" && v.dikkat) {
+            const gc = v.gradcam || {};
+            const varOlan = Object.keys(gc).map(Number);
+            if (typeof secim === "number") {
+                harita = gc[String(secim)] || null;
+                baslik = `Grad-CAM: "${v.kelimeler[secim]}"`;
+                if (!harita) {  // Grad-CAM yalnız bulgu/anatomi kelimeleri için hesaplanır; diğerlerinde dikkate düş
+                    harita = v.dikkat[secim];
+                    baslik = `"${v.kelimeler[secim]}": Grad-CAM yok, çapraz dikkat gösteriliyor`;
+                }
+            } else if (!varOlan.length) {
+                harita = ortalamaHarita(v.dikkat, v.kelimeler.map((_, i) => i));
+                baslik = "Grad-CAM hesaplanan kelime yok; tüm raporun ortalama dikkati gösteriliyor";
+            } else {
+                harita = gradcamOrtalama(v, varOlan);
+                baslik = `Grad-CAM: bulgu kelimeleri ortalaması (${varOlan.length} kelime)`;
+            }
+            if (typeof secim === "number" && gc[String(secim)] && v.dikkat[secim]) uyum = spearman(v.dikkat[secim], gc[String(secim)]);
+        } else if (v.dikkat) {
+            if (secim === "tumu") {
+                harita = ortalamaHarita(v.dikkat, v.kelimeler.map((_, i) => i));
+                baslik = "Tüm rapor (kelimelerin ortalama dikkati)";
+            } else if (secim === "klinik") {
+                const ind = v.kelimeler.map((k, i) => KLINIK_KELIMELER.test(k) ? i : -1).filter(i => i >= 0);
+                harita = ortalamaHarita(v.dikkat, ind.length ? ind : v.kelimeler.map((_, i) => i));
+                baslik = `Bulgu/anatomi kelimeleri (${ind.length} kelime)`;
+            } else {
+                harita = v.dikkat[secim];
+                baslik = `"${v.kelimeler[secim]}" kelimesi`;
+                const gc = v.gradcam && v.gradcam[String(secim)];
+                if (gc) uyum = spearman(harita, gc);
+            }
+        }
+        xaiCiz(harita);
+        elements.xaiTokens.querySelectorAll(".xai-tok").forEach(el => el.classList.toggle("sel", String(el.dataset.i) === String(secim)));
+        const g = v.guven || [];
+        const ort = g.length ? g.reduce((a, b) => a + b, 0) / g.length : null;
+        const dusuk = g.filter(x => x < 0.4).length;
+        const kutu = (et, deger, alt) => `<div class="xai-stat"><span>${et}</span><b>${deger}</b>${alt ? `<small>${alt}</small>` : ""}</div>`;
+        elements.xaiStats.innerHTML =
+            kutu("Gösterilen", escapeHtml(baslik || "Dikkat haritası yok"), "") +
+            kutu("Ortalama kelime güveni", ort === null ? "-" : `%${(ort * 100).toFixed(1)}`, `${g.length} kelime · ${dusuk} düşük güvenli`) +
+            (harita ? kutu("En çok bakılan bölge", bolgeAdi(harita, v.izgara || 7), `En yoğun 5 bölgenin harita payı: %${(odakPayi(harita) * 100).toFixed(0)} (eşit dağılımda %${(500 / harita.length).toFixed(0)})`) : "") +
+            (typeof secim === "number" && g[secim] !== undefined ? kutu("Bu kelimenin güveni", `%${(g[secim] * 100).toFixed(1)}`, "") : "") +
+            (uyum !== null ? kutu("Dikkat ↔ Grad-CAM uyumu", `ρ = ${uyum.toFixed(2)}`, uyum >= 0.5 ? "iki yöntem aynı bölgeleri gösteriyor" : (uyum >= 0.2 ? "kısmen uyumlu" : "yöntemler farklı bölgeleri gösteriyor: dikkat haritasını temkinli yorumlayın")) : "");
+    }
+
+    function renderXai(modelData, data) {
+        if (!elements.xaiCanvas) return;
+        const v = modelData && modelData.xai;
+        xaiState.veri = v || null;
+        if (!v || !v.kelimeler || !v.kelimeler.length) {
+            elements.xaiTokens.innerHTML = "";
+            elements.xaiStats.innerHTML = "";
+            elements.xaiAciklama.textContent = "Bu analiz için açıklanabilirlik verisi yok.";
+            xaiCiz(null);
+            return;
+        }
+        elements.xaiAciklama.textContent = v.dikkat
+            ? `${modelData.name || "Seçili model"} raporu kelime kelime üretirken görüntünün 7×7 = 49 bölgesinden yararlanır. Varsayılan Grad-CAM haritası, bulgu kelimelerinin olasılığını artıran bölgeleri; çapraz dikkat haritası ise kod çözücünün her kelimede hangi bölgelerden bilgi aldığını gösterir. Haritalar ${v.girdi_goruntusu === "segmented_cleaned" ? "modele verilen YOLO maskeli görüntü" : "modele verilen ham röntgen"} üzerinde gösterir. Kelimeler modelin ürettiği İngilizce özgün metindir.`
+            : `${modelData.name || "Seçili model"} LSTM kod çözücü kullanır: görüntü tek bir vektöre indirgendiği için bölgesel dikkat haritası üretilemez. Yalnızca kelime güvenleri gösterilir. Bu, LSTM modellerinin açıklanabilirlik açısından da zayıf olduğunu gösterir.`;
+        elements.xaiTokens.innerHTML = v.kelimeler.map((k, i) => {
+            const g = v.guven ? v.guven[i] : null;
+            const cls = g === null ? "" : (g >= 0.7 ? "ok" : (g >= 0.4 ? "mid" : "low"));
+            const klinik = KLINIK_KELIMELER.test(k) ? " klinik" : "";
+            const gc = v.gradcam && v.gradcam[String(i)] ? " gc" : "";
+            return `<button type="button" class="xai-tok ${cls}${klinik}${gc}" data-i="${i}" title="güven: ${g === null ? "-" : (g * 100).toFixed(1) + "%"}${gc ? " · Grad-CAM var" : ""}">${escapeHtml(k)}</button>`;
+        }).join(" ");
+        const kaynak = data && data.images ? (data.images[v.girdi_goruntusu] || data.images.original) : null;
+        const gcVar = v.gradcam && Object.keys(v.gradcam).length;
+        if (elements.selXaiYontem) {
+            elements.selXaiYontem.disabled = !v.dikkat;
+            if (!gcVar && elements.selXaiYontem.value === "gradcam") elements.selXaiYontem.value = "dikkat";
+            else if (gcVar && !xaiState.yontemSecildi) elements.selXaiYontem.value = "gradcam";
+        }
+        const ilk = v.dikkat ? "tumu" : null;
+        if (kaynak && kaynak !== xaiState.girdi) {
+            xaiState.girdi = kaynak;
+            xaiState.img = new Image();
+            xaiState.img.onload = () => xaiGoster(xaiState.secili);
+            xaiState.img.src = kaynak;
+        }
+        xaiGoster(ilk);
+    }
+
+    // ================= TEZ VE MODEL BİLGİSİ PENCERESİ =================
+    function renderInfoModal(data) {
+        const kutu = elements.infoModalBody;
+        if (!kutu || !data || !data.modeller) return;
+        const seg = data.modeller.find(m => m.tur === "bolutleme");
+        const rapor = data.modeller.filter(m => m.tur === "rapor").sort((a, b) => a.sira - b.sira);
+
+        // Aynı kodlayıcı + kod çözücü + eğitim yöntemi: ham ve YOLO'lu sürümler tek kartta
+        const gruplar = [];
+        rapor.forEach(m => {
+            const anahtar = `${m.encoder}|${m.decoder}|${m.tarif || "v1"}`;
+            let g = gruplar.find(x => x.anahtar === anahtar);
+            if (!g) { g = { anahtar, ham: null, yolo: null, tarif: m.tarif || "v1" }; gruplar.push(g); }
+            if (m.bolutleme) g.yolo = m; else g.ham = m;
+        });
+        const sonucSatiri = (m, etiket) => {
+            if (!m) return "";
+            const r = m.sonuc || {};
+            const hucre = k => (r[k] === undefined || r[k] === null) ? "-" : fmtPct(r[k]);
+            return `<tr${m.varsayilan ? ' class="info-onerilen"' : ""}><td>${etiket}${m.varsayilan ? " ★" : ""}</td><td>${hucre("bleu4")}</td><td>${hucre("rougeL")}</td><td>${hucre("meteor")}</td><td>${hucre("ce_f1")}</td><td>${hucre("benzersiz_rapor_orani")}</td></tr>`;
+        };
+        const maddeler = d => d ? `
+            <dl class="info-dl">
+                <dt><i data-lucide="cog"></i> Nasıl çalışır?</dt><dd>${escapeHtml(d.nasil)}</dd>
+                <dt><i data-lucide="thumbs-up"></i> Güçlü yönü</dt><dd>${escapeHtml(d.guclu)}</dd>
+                <dt><i data-lucide="thumbs-down"></i> Zayıf yönü</dt><dd>${escapeHtml(d.zayif)}</dd>
+                <dt><i data-lucide="book-open"></i> Dayandığı çalışmalar</dt><dd class="info-ref">${escapeHtml(d.dayanak)}</dd>
+            </dl>` : "";
+        const kart = g => {
+            const m = g.ham || g.yolo;
+            const onerilen = (g.ham && g.ham.varsayilan) || (g.yolo && g.yolo.varsayilan);
+            return `
+            <div class="info-model-card ${onerilen ? "onerilen" : ""}">
+                <div class="info-model-head">
+                    <div>
+                        <h5>${escapeHtml(m.encoder)} + ${escapeHtml(m.decoder)}</h5>
+                        <span class="info-sub">${g.tarif.toUpperCase()} eğitim · ${escapeHtml(m.aciklama || "")}</span>
+                    </div>
+                    ${onerilen ? `<span class="info-badge"><i data-lucide="star"></i> Önerilen model</span>` : ""}
+                </div>
+                ${maddeler(m.detay)}
+                ${g.ham && g.ham.xai ? `<p class="info-xai-note"><i data-lucide="scan-eye"></i> <span><b>Açıklanabilirlik ölçümü (${g.ham.xai.goruntu} test görüntüsü):</b> akciğer bulgusu kelimelerinde dikkatin akciğere yönelimi ${fmtNum(g.ham.xai.akciger_kaldirma, 2)} (1 = rastgele; işlev kelimelerinde ${fmtNum(g.ham.xai.islev_kaldirma, 2)})${g.ham.xai.gradcam_akciger_kaldirma ? `, Grad-CAM'de ${fmtNum(g.ham.xai.gradcam_akciger_kaldirma, 2)}` : ""}; "right"/"left" kelimelerinde doğru tarafa düşen dikkat %${fmtNum(g.ham.xai.right, 0)} / %${fmtNum(g.ham.xai.left, 0)}; ortalama güven ile ROUGE-L korelasyonu ρ = ${fmtNum(g.ham.xai.guven_rougeL_rho, 2)}.</span></p>` : ""}
+                ${g.ham && g.ham.kod_cozme_notu ? `<p class="info-yolo-note"><i data-lucide="settings-2"></i> ${escapeHtml(g.ham.kod_cozme_notu)}</p>` : ""}
+                ${g.yolo && g.yolo.detay && g.yolo.detay.yolo_notu ? `<p class="info-yolo-note"><i data-lucide="scissors"></i> ${escapeHtml(g.yolo.detay.yolo_notu)}</p>` : ""}
+                <table class="info-table"><thead><tr><th>Sürüm</th><th>BLEU-4</th><th>ROUGE-L</th><th>METEOR</th><th>CE-F1</th><th>Benzersiz</th></tr></thead>
+                <tbody>${sonucSatiri(g.ham, "Ham röntgen")}${sonucSatiri(g.yolo, "YOLO maskeli")}</tbody></table>
+            </div>`;
+        };
+        const yoloKart = seg ? `
+            <div class="info-model-card">
+                <div class="info-model-head"><div><h5>${escapeHtml(seg.ad)}</h5><span class="info-sub">Akciğer bölütleme · ${seg.sonuc ? `Dice ${fmtPct(seg.sonuc.dice)} · IoU ${fmtPct(seg.sonuc.iou)}` : ""}</span></div></div>
+                ${maddeler(seg.detay)}
+            </div>` : "";
+
+        kutu.innerHTML = `
+            <section class="info-sec">
+                <h4><i data-lucide="workflow"></i> Sistem nasıl çalışır?</h4>
+                <ol class="info-akis">
+                    <li><b>Görüntü:</b> PA göğüs röntgeni yüklenir (MIMIC-CXR, 23.533 görüntü: 18.826 eğitim / 2.353 doğrulama / 2.354 test).</li>
+                    <li><b>Bölütleme (YOLO11n-seg):</b> sağ ve sol akciğer maskelenir. Önerilen akışta maske hekime gösterilir; isteğe bağlı olarak rapor modeline ön filtre olarak da verilebilir.</li>
+                    <li><b>Kodlayıcı (CNN / Swin):</b> 224×224 görüntü, 7×7 = 49 bölgeden oluşan bir öznitelik ızgarasına dönüştürülür; her bölge 256 boyutlu bir vektöre izdüşürülür.</li>
+                    <li><b>Kod çözücü (Transformer):</b> 3 katman ve 8 dikkat başlığıyla raporu kelime kelime yazar. Her kelimede öz-dikkat ile önceki kelimelere, çapraz dikkat ile 49 görüntü bölgesine bakar; ışın araması (beam search) ile en olası cümle seçilir.</li>
+                    <li><b>Çeviri ve klinik karar desteği:</b> İngilizce rapor yerel MarianMT modeliyle Türkçeye çevrilir (veri dışarı gönderilmez). Kural tabanlı etiketleyici bulguları cümle düzeyinde olumsuzluğu dikkate alarak çıkarır, triyaj ve ICD-10 önerisi üretir.</li>
+                    <li><b>Açıklanabilirlik:</b> YOLO maskesi, kelime bazında dikkat ısı haritası ve kelime güveni hekime sunulur; son karar hekimin onay/düzenleme ekranındadır.</li>
+                </ol>
+            </section>
+            <section class="info-sec">
+                <h4><i data-lucide="scan"></i> Bölütleme modeli</h4>
+                ${yoloKart}
+            </section>
+            <section class="info-sec">
+                <h4><i data-lucide="cpu"></i> Rapor üretim modelleri</h4>
+                <p class="info-lead">Kodlayıcı görüntüyü “görür”, kod çözücü raporu “yazar”. V1 modelleri sabit öğrenme oranıyla, V2 modelleri aynı mimaride daha modern bir eğitim yöntemiyle (AdamW, ısınmalı kosinüs öğrenme oranı, etiket yumuşatma, erken durdurma) eğitilmiştir. V2 grubunda yalnızca kodlayıcı değiştirilerek adil bir karşılaştırma yapılmıştır. Değerler ${data.dataset_info ? data.dataset_info.test_count.toLocaleString("tr-TR") : ""} görüntülük test setindendir.</p>
+                <div class="info-grid">${gruplar.filter(g => g.tarif === "v2").map(kart).join("")}</div>
+                <h4 class="info-h-alt">V1 eğitim: ilk modeller</h4>
+                <div class="info-grid">${gruplar.filter(g => g.tarif !== "v2").map(kart).join("")}</div>
+            </section>
+            <section class="info-sec">
+                <h4><i data-lucide="scan-eye"></i> Açıklanabilirlik (XAI) katmanları</h4>
+                <ul class="info-list">
+                    <li><b>Bölütleme maskesi:</b> modelin akciğer olarak kabul ettiği alan görüntü üzerinde gösterilir.</li>
+                    <li><b>Kelime bazında dikkat ısı haritası:</b> rapordaki her kelime için kod çözücünün çapraz dikkat ağırlıkları (3 katman × 8 başlık ortalaması) 7×7 bölge olarak görüntüye yansıtılır. “Açıklanabilirlik” sekmesinde bir kelimeye tıklayarak o kelimede bakılan bölge görülebilir.</li>
+                    <li><b>Kelime güveni:</b> her kelimenin olasılığı renklendirilir (yeşil ≥ %70, sarı %40–70, kırmızı &lt; %40). Düşük güvenli kelimeler hekimin özellikle kontrol etmesi gereken yerlerdir.</li>
+                    <li><b>Şeffaf klinik çıkarım:</b> triyaj kararları açık kurallara dayanır; hangi bulgunun hangi risk düzeyine yol açtığı ve olumsuzlanan bulgular etiket olarak gösterilir.</li>
+                    <li><b>Grad-CAM (varsayılan):</b> bulgu ve anatomi kelimeleri için, kelimenin olasılığının görüntü özniteliklerine göre gradyanından hesaplanan ikinci bir harita. Kelimeye tıklandığında dikkat ile Grad-CAM arasındaki uyum (Spearman ρ) da gösterilir.</li><li><b>Doğrulama sonucu (300 test görüntüsü):</b> Grad-CAM akciğer bulgu kelimelerinde akciğer alanına rastgele dağılımdan %24 fazla yönelirken, önerilen modelin çapraz dikkati rastgele düzeyin altında kalmış ve kütlesinin %55’i görüntü kenarlarında toplanmıştır; iki yöntem arasındaki uyum rastgele düzeydedir. Kelime güveni ise anlamlıdır: güven arttıkça kelimenin doğru olma oranı %40’tan %64’e yükselmektedir.</li><li><b>Sınırlılık:</b> dikkat ağırlıkları nedensel bir açıklama değildir (Jain ve Wallace, 2019). Haritalar raporun doğruluğunun kanıtı değil, hekimin nereyi kontrol etmesi gerektiğini gösteren yardımcı araçlardır.</li>
+                </ul>
+            </section>
+            <section class="info-sec">
+                <h4><i data-lucide="ruler"></i> Metrikler ne ölçer?</h4>
+                <ul class="info-list">
+                    <li><b>BLEU-1..4:</b> üretilen rapordaki 1–4 kelimelik dizilerin gerçek raporda geçme oranı (kelime örtüşmesi).</li>
+                    <li><b>ROUGE-L:</b> iki rapordaki en uzun ortak kelime dizisine dayanan F1.</li>
+                    <li><b>METEOR:</b> eş anlamlı ve kök eşleşmelerini de sayan, kelime sırasını cezalandıran örtüşme ölçüsü.</li>
+                    <li><b>CE-F1 (yaklaşık):</b> klinik doğruluk. İki rapordan 14 bulgu etiketi çıkarılır ve eşleşmeleri ölçülür. Kelime metrikleri yüksek olsa da bulgu yanlışsa bu metrik düşer.</li>
+                    <li><b>Benzersiz rapor oranı:</b> modelin her hastaya ne kadar farklı rapor yazdığı. Düşük oran, ezberlenmiş kalıp rapor demektir.</li>
+                </ul>
+            </section>`;
+        if (window.lucide) lucide.createIcons();
+    }
+
     function renderActiveModel(modelId, data) {
         if (!data) return;
 
@@ -1304,7 +1601,10 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.valRougeL.textContent = "-";
         }
 
-        // 5. Yazdırılabilir Raporu Güncelle
+        // 5. Açıklanabilirlik sekmesi (dikkat ısı haritası + kelime güveni)
+        renderXai(modelData, data);
+
+        // 6. Yazdırılabilir Raporu Güncelle
         updatePrintableReport(data, modelData);
 
         if (window.lucide) lucide.createIcons();
@@ -1877,6 +2177,18 @@ document.addEventListener("DOMContentLoaded", () => {
         elements.btnCloseModal.addEventListener("click", () => {
             elements.infoModal.style.display = "none";
         });
+
+        if (elements.xaiTokens) {
+            elements.xaiTokens.addEventListener("click", (e) => {
+                const t = e.target.closest(".xai-tok");
+                if (t) xaiGoster(Number(t.dataset.i));
+            });
+        }
+        if (elements.btnXaiTumu) elements.btnXaiTumu.addEventListener("click", () => xaiGoster("tumu"));
+        const btnXaiKlinik = document.getElementById("btnXaiKlinik");
+        if (btnXaiKlinik) btnXaiKlinik.addEventListener("click", () => xaiGoster("klinik"));
+        if (elements.chkXaiOverlay) elements.chkXaiOverlay.addEventListener("change", () => xaiGoster(xaiState.secili));
+        if (elements.selXaiYontem) elements.selXaiYontem.addEventListener("change", () => { xaiState.yontemSecildi = true; xaiGoster(xaiState.secili); });
 
         elements.infoModal.addEventListener("click", (e) => {
             if (e.target === elements.infoModal) elements.infoModal.style.display = "none";

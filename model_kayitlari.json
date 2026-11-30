@@ -11,7 +11,13 @@
       "encoder": null,
       "decoder": null,
       "egitim_girdisi": "ham",
-      "aciklama": "Ham röntgende sağ ve sol akciğeri bölütler; rapor modellerinin 'YOLO +' varyantlarına yalnızca akciğer bölgesi iletilir."
+      "aciklama": "Ham röntgende sağ ve sol akciğeri bölütler; rapor modellerinin 'YOLO +' varyantlarına yalnızca akciğer bölgesi iletilir.",
+      "detay": {
+        "nasil": "YOLO11n-seg ham röntgende sağ ve sol akciğeri tek geçişte bulur ve piksel düzeyinde maske üretir. Maske orijinal görüntü koordinatlarına hizalanıp birleştirilir.",
+        "guclu": "Ham test görüntülerinde %96,7 Dice / %93,9 IoU; hekime modelin akciğer olarak ayırdığı bölgeyi gösterir (açıklanabilirlik).",
+        "zayif": "Rapor modellerine ön filtre olarak verildiğinde kalp, mediasten ve tüpler silindiği için rapor kalitesini düşürmüştür; bu nedenle önerilen akışta yalnızca görselleştirme için kullanılır.",
+        "dayanak": "Ultralytics YOLO11 (2024); Redmon ve ark., YOLO (CVPR 2016); Sharma ve ark., MAIRA-Seg (ML4H 2025)"
+      }
     },
     {
       "id": "yolo_resnet_lstm",
@@ -27,7 +33,14 @@
       "agirlik": "modeller/yolo_resnet_lstm/son.pth",
       "epoch_deseni": "modeller/yolo_resnet_lstm/epoch_{n}.pth",
       "aciklama": "Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanmış görüntü kullanılır.",
-      "temel": true
+      "temel": true,
+      "detay": {
+        "nasil": "ResNet-50 görüntüyü 2048 kanallı bir öznitelik haritasına dönüştürür; harita global ortalama havuzlama ile tek bir vektöre indirgenip 256 boyuta izdüşürülür. Bu vektör LSTM'e yalnızca ilk zaman adımında verilir. LSTM; giriş, unutma ve çıkış kapılarıyla gizli durumunu her adımda günceller ve bir önceki kelimeden sıradaki kelimeyi tahmin eder.",
+        "guclu": "Basit ve çok hızlıdır (rapor başına ~35 ms). Görüntü altyazılamanın klasik temel modelidir.",
+        "zayif": "Havuzlama bulgunun konumunu (sağ/sol, üst/alt zon) siler. Görüntü bilgisi yalnızca başta verildiği için model görüntüden bağımsız kalıp raporlar üretir: 2.354 test görüntüsü için yalnızca %0,2–8,5 oranında farklı rapor yazar.",
+        "dayanak": "Vinyals ve ark., Show and Tell (CVPR 2015); He ve ark., ResNet (CVPR 2016); Hochreiter ve Schmidhuber, LSTM (1997)",
+        "yolo_notu": "Bu sürümde görüntünün akciğer dışı alanı YOLO maskesiyle siyaha boyanır; aynı kodlayıcının ham görüntülü sürümüne göre başarım düşmüştür."
+      }
     },
     {
       "id": "resnet_lstm",
@@ -45,7 +58,13 @@
       "yedek_agirlik": "vlm_rapor_model_epoch_20.pth",
       "yedek_epoch_deseni": "vlm_rapor_model_epoch_{n}.pth",
       "aciklama": "Ön bölütleme yok; ham röntgenle eğitilmiş ve ham röntgenle çalışır (temel model).",
-      "temel": true
+      "temel": true,
+      "detay": {
+        "nasil": "ResNet-50 görüntüyü 2048 kanallı bir öznitelik haritasına dönüştürür; harita global ortalama havuzlama ile tek bir vektöre indirgenip 256 boyuta izdüşürülür. Bu vektör LSTM'e yalnızca ilk zaman adımında verilir. LSTM; giriş, unutma ve çıkış kapılarıyla gizli durumunu her adımda günceller ve bir önceki kelimeden sıradaki kelimeyi tahmin eder.",
+        "guclu": "Basit ve çok hızlıdır (rapor başına ~35 ms). Görüntü altyazılamanın klasik temel modelidir.",
+        "zayif": "Havuzlama bulgunun konumunu (sağ/sol, üst/alt zon) siler. Görüntü bilgisi yalnızca başta verildiği için model görüntüden bağımsız kalıp raporlar üretir: 2.354 test görüntüsü için yalnızca %0,2–8,5 oranında farklı rapor yazar.",
+        "dayanak": "Vinyals ve ark., Show and Tell (CVPR 2015); He ve ark., ResNet (CVPR 2016); Hochreiter ve Schmidhuber, LSTM (1997)"
+      }
     },
     {
       "id": "yolo_densenet_transformer",
@@ -62,7 +81,14 @@
       "epoch_deseni": "modeller/yolo_densenet_transformer/epoch_{n}.pth",
       "yedek_agirlik": "vlm_transformer_epoch_20.pth",
       "yedek_epoch_deseni": "vlm_transformer_epoch_{n}.pth",
-      "aciklama": "Akciğeri ayrılmış görüntülerle eğitilmiş; çıkarımda YOLO maskesi uygulanmış görüntü kullanılır."
+      "aciklama": "Akciğeri ayrılmış görüntülerle eğitilmiş; çıkarımda YOLO maskesi uygulanmış görüntü kullanılır.",
+      "detay": {
+        "nasil": "DenseNet-121'de her katman kendinden önceki tüm katmanların çıktılarını girdi olarak alır (yoğun bağlantı). Son katmanın 1024×7×7 öznitelik haritası havuzlanmadan 49 bölge vektörüne ayrılır. 3 katmanlı, 8 başlıklı Transformer kod çözücü her kelimede öz-dikkat ile önceki kelimelere, çapraz dikkat ile bu 49 bölgeye bakar.",
+        "guclu": "Bölgesel öznitelikler sayesinde konum bilgisi korunur; LSTM'e göre tüm metriklerde üstündür ve her hastaya farklı rapor yazar.",
+        "zayif": "Sabit öğrenme oranıyla eğitildiğinde 14. epoch'tan sonra eğitim raporlarını ezberlemeye başlamıştır; 50 epoch'luk eğitim ~9 saat sürmüştür.",
+        "dayanak": "Huang ve ark., DenseNet (CVPR 2017); Vaswani ve ark., Transformer (NeurIPS 2017); Chen ve ark., R2Gen (EMNLP 2020)",
+        "yolo_notu": "Bu sürümde görüntünün akciğer dışı alanı YOLO maskesiyle siyaha boyanır; aynı kodlayıcının ham görüntülü sürümüne göre başarım düşmüştür."
+      }
     },
     {
       "id": "densenet_transformer",
@@ -77,7 +103,13 @@
       "egitim_girdisi": "ham",
       "agirlik": "modeller/densenet_transformer/son.pth",
       "epoch_deseni": "modeller/densenet_transformer/epoch_{n}.pth",
-      "aciklama": "Ön bölütleme yok; ham röntgenle eğitilir ve ham röntgenle çalışır."
+      "aciklama": "Ön bölütleme yok; ham röntgenle eğitilir ve ham röntgenle çalışır.",
+      "detay": {
+        "nasil": "DenseNet-121'de her katman kendinden önceki tüm katmanların çıktılarını girdi olarak alır (yoğun bağlantı). Son katmanın 1024×7×7 öznitelik haritası havuzlanmadan 49 bölge vektörüne ayrılır. 3 katmanlı, 8 başlıklı Transformer kod çözücü her kelimede öz-dikkat ile önceki kelimelere, çapraz dikkat ile bu 49 bölgeye bakar.",
+        "guclu": "Bölgesel öznitelikler sayesinde konum bilgisi korunur; LSTM'e göre tüm metriklerde üstündür ve her hastaya farklı rapor yazar.",
+        "zayif": "Sabit öğrenme oranıyla eğitildiğinde 14. epoch'tan sonra eğitim raporlarını ezberlemeye başlamıştır; 50 epoch'luk eğitim ~9 saat sürmüştür.",
+        "dayanak": "Huang ve ark., DenseNet (CVPR 2017); Vaswani ve ark., Transformer (NeurIPS 2017); Chen ve ark., R2Gen (EMNLP 2020)"
+      }
     },
     {
       "id": "d121_tr",
@@ -93,7 +125,21 @@
       "mimari": "densenet121+transformer",
       "egitim_girdisi": "ham",
       "agirlik": "modeller/d121_tr/best.pth",
-      "aciklama": "Mevcut en iyi modelin kodlayıcısı; v2 eğitim yöntemiyle yeniden eğitilir (adil temel model). Ön bölütleme yok; ham röntgenle eğitilir ve çalışır."
+      "aciklama": "Mevcut en iyi modelin kodlayıcısı; v2 eğitim yöntemiyle yeniden eğitilir (adil temel model). Ön bölütleme yok; ham röntgenle eğitilir ve çalışır.",
+      "detay": {
+        "nasil": "V1'deki DenseNet-121 + Transformer mimarisinin aynısıdır; fark yalnızca eğitim yöntemindedir: AdamW, ısınmalı kosinüs öğrenme oranı, etiket yumuşatma, karma duyarlık, hafif veri artırma ve doğrulama kaybına göre erken durdurma.",
+        "guclu": "Aynı mimaride eğitim süresini ~9 saatten 1,3 saate indirmiş, ROUGE-L'yi artırmıştır. Diğer kodlayıcılar bu temel modelle karşılaştırılır.",
+        "zayif": "BLEU-4 değeri V1 sürümüyle neredeyse aynıdır; eğitim yöntemi tek başına büyük bir sıçrama sağlamamıştır.",
+        "dayanak": "Huang ve ark., DenseNet (CVPR 2017); Loshchilov ve Hutter, AdamW (ICLR 2019)"
+      },
+      "xai": {
+        "akciger_kaldirma": 0.998,
+        "islev_kaldirma": 0.974,
+        "right": 50.78,
+        "left": 52.4,
+        "guven_rougeL_rho": 0.392,
+        "goruntu": 300
+      }
     },
     {
       "id": "yolo_d121_tr",
@@ -109,7 +155,14 @@
       "mimari": "densenet121+transformer",
       "egitim_girdisi": "maskeli",
       "agirlik": "modeller/yolo_d121_tr/best.pth",
-      "aciklama": "Mevcut en iyi modelin kodlayıcısı; v2 eğitim yöntemiyle yeniden eğitilir (adil temel model). Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır."
+      "aciklama": "Mevcut en iyi modelin kodlayıcısı; v2 eğitim yöntemiyle yeniden eğitilir (adil temel model). Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır.",
+      "detay": {
+        "nasil": "V1'deki DenseNet-121 + Transformer mimarisinin aynısıdır; fark yalnızca eğitim yöntemindedir: AdamW, ısınmalı kosinüs öğrenme oranı, etiket yumuşatma, karma duyarlık, hafif veri artırma ve doğrulama kaybına göre erken durdurma.",
+        "guclu": "Aynı mimaride eğitim süresini ~9 saatten 1,3 saate indirmiş, ROUGE-L'yi artırmıştır. Diğer kodlayıcılar bu temel modelle karşılaştırılır.",
+        "zayif": "BLEU-4 değeri V1 sürümüyle neredeyse aynıdır; eğitim yöntemi tek başına büyük bir sıçrama sağlamamıştır.",
+        "dayanak": "Huang ve ark., DenseNet (CVPR 2017); Loshchilov ve Hutter, AdamW (ICLR 2019)",
+        "yolo_notu": "Bu sürümde görüntünün akciğer dışı alanı YOLO maskesiyle siyaha boyanır; aynı kodlayıcının ham görüntülü sürümüne göre başarım düşmüştür."
+      }
     },
     {
       "id": "d121chex_tr",
@@ -125,7 +178,21 @@
       "mimari": "densenet121_chex+transformer",
       "egitim_girdisi": "ham",
       "agirlik": "modeller/d121chex_tr/best.pth",
-      "aciklama": "Göğüs röntgenleriyle (CheXpert) ön eğitimli DenseNet-121; MIMIC içermez. Ön bölütleme yok; ham röntgenle eğitilir ve çalışır."
+      "aciklama": "Göğüs röntgenleriyle (CheXpert) ön eğitimli DenseNet-121; MIMIC içermez. Ön bölütleme yok; ham röntgenle eğitilir ve çalışır.",
+      "detay": {
+        "nasil": "CheXpert veri kümesindeki ~224 bin göğüs grafisinde 14 bulguyu sınıflandırmak üzere önceden eğitilmiş DenseNet-121'dir (TorchXRayVision). Görüntü tek kanallı gri tona ve [−1024, 1024] aralığına dönüştürülerek verilir; çıkan 1024×7×7 öznitelikler Transformer'a aktarılır. MIMIC görüntülerini de görmüş 'all' ağırlıkları, test sızıntısı yaratmaması için kullanılmamıştır.",
+        "guclu": "Alan içi (göğüs grafisi) bilgiyle başlar; doğrulama kaybı en düşük modellerden biridir.",
+        "zayif": "Sınıflandırmaya özelleşmiş öznitelikler rapor üretiminde ImageNet ön eğitiminden daha düşük sonuç vermiş, rapor çeşitliliği de azalmıştır. Literatürdeki beklenti bu ayarlarda doğrulanamamıştır.",
+        "dayanak": "Irvin ve ark., CheXpert (AAAI 2019); Cohen ve ark., TorchXRayVision (MIDL 2022); Vendrow ve Schonfeld (Heliyon 2023)"
+      },
+      "xai": {
+        "akciger_kaldirma": 1.1,
+        "islev_kaldirma": 0.997,
+        "right": 46.19,
+        "left": 54.04,
+        "guven_rougeL_rho": 0.352,
+        "goruntu": 300
+      }
     },
     {
       "id": "yolo_d121chex_tr",
@@ -141,7 +208,14 @@
       "mimari": "densenet121_chex+transformer",
       "egitim_girdisi": "maskeli",
       "agirlik": "modeller/yolo_d121chex_tr/best.pth",
-      "aciklama": "Göğüs röntgenleriyle (CheXpert) ön eğitimli DenseNet-121; MIMIC içermez. Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır."
+      "aciklama": "Göğüs röntgenleriyle (CheXpert) ön eğitimli DenseNet-121; MIMIC içermez. Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır.",
+      "detay": {
+        "nasil": "CheXpert veri kümesindeki ~224 bin göğüs grafisinde 14 bulguyu sınıflandırmak üzere önceden eğitilmiş DenseNet-121'dir (TorchXRayVision). Görüntü tek kanallı gri tona ve [−1024, 1024] aralığına dönüştürülerek verilir; çıkan 1024×7×7 öznitelikler Transformer'a aktarılır. MIMIC görüntülerini de görmüş 'all' ağırlıkları, test sızıntısı yaratmaması için kullanılmamıştır.",
+        "guclu": "Alan içi (göğüs grafisi) bilgiyle başlar; doğrulama kaybı en düşük modellerden biridir.",
+        "zayif": "Sınıflandırmaya özelleşmiş öznitelikler rapor üretiminde ImageNet ön eğitiminden daha düşük sonuç vermiş, rapor çeşitliliği de azalmıştır. Literatürdeki beklenti bu ayarlarda doğrulanamamıştır.",
+        "dayanak": "Irvin ve ark., CheXpert (AAAI 2019); Cohen ve ark., TorchXRayVision (MIDL 2022); Vendrow ve Schonfeld (Heliyon 2023)",
+        "yolo_notu": "Bu sürümde görüntünün akciğer dışı alanı YOLO maskesiyle siyaha boyanır; aynı kodlayıcının ham görüntülü sürümüne göre başarım düşmüştür."
+      }
     },
     {
       "id": "r101_tr",
@@ -157,7 +231,21 @@
       "mimari": "resnet101+transformer",
       "egitim_girdisi": "ham",
       "agirlik": "modeller/r101_tr/best.pth",
-      "aciklama": "R2Gen ailesindeki kodlayıcı; literatür karşılaştırması. Ön bölütleme yok; ham röntgenle eğitilir ve çalışır."
+      "aciklama": "R2Gen ailesindeki kodlayıcı; literatür karşılaştırması. Ön bölütleme yok; ham röntgenle eğitilir ve çalışır.",
+      "detay": {
+        "nasil": "101 katmanlı artık ağdır: her blokta girdi, evrişim katmanlarının çıktısına kısa yolla eklenir (y = F(x) + x). Bu sayede çok derin ağ kararlı eğitilir. Son aşamanın 2048×7×7 haritası havuzlanmadan 49 bölgeye ayrılır.",
+        "guclu": "R2Gen ailesinde kullanılan kodlayıcıdır; literatürle doğrudan karşılaştırma sağlar. YOLO maskesinden en az etkilenen kodlayıcıdır.",
+        "zayif": "48,7 milyon parametreyle en ağır modeldir; buna karşın DenseNet-121'den biraz daha düşük sonuç vermiştir.",
+        "dayanak": "He ve ark., ResNet (CVPR 2016); Chen ve ark., R2Gen (EMNLP 2020)"
+      },
+      "xai": {
+        "akciger_kaldirma": 1.148,
+        "islev_kaldirma": 1.122,
+        "right": 49.14,
+        "left": 54.6,
+        "guven_rougeL_rho": 0.397,
+        "goruntu": 300
+      }
     },
     {
       "id": "yolo_r101_tr",
@@ -173,7 +261,14 @@
       "mimari": "resnet101+transformer",
       "egitim_girdisi": "maskeli",
       "agirlik": "modeller/yolo_r101_tr/best.pth",
-      "aciklama": "R2Gen ailesindeki kodlayıcı; literatür karşılaştırması. Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır."
+      "aciklama": "R2Gen ailesindeki kodlayıcı; literatür karşılaştırması. Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır.",
+      "detay": {
+        "nasil": "101 katmanlı artık ağdır: her blokta girdi, evrişim katmanlarının çıktısına kısa yolla eklenir (y = F(x) + x). Bu sayede çok derin ağ kararlı eğitilir. Son aşamanın 2048×7×7 haritası havuzlanmadan 49 bölgeye ayrılır.",
+        "guclu": "R2Gen ailesinde kullanılan kodlayıcıdır; literatürle doğrudan karşılaştırma sağlar. YOLO maskesinden en az etkilenen kodlayıcıdır.",
+        "zayif": "48,7 milyon parametreyle en ağır modeldir; buna karşın DenseNet-121'den biraz daha düşük sonuç vermiştir.",
+        "dayanak": "He ve ark., ResNet (CVPR 2016); Chen ve ark., R2Gen (EMNLP 2020)",
+        "yolo_notu": "Bu sürümde görüntünün akciğer dışı alanı YOLO maskesiyle siyaha boyanır; aynı kodlayıcının ham görüntülü sürümüne göre başarım düşmüştür."
+      }
     },
     {
       "id": "swint_tr",
@@ -190,7 +285,25 @@
       "egitim_girdisi": "ham",
       "agirlik": "modeller/swint_tr/best.pth",
       "aciklama": "Önerilen model: test setinde en yüksek BLEU-1/2/3/4, ROUGE-1/2/L değerleri. Görüntü Transformer'ı (hiyerarşik pencere dikkati); ön bölütleme yok, ham röntgenle eğitilir ve çalışır.",
-      "varsayilan": true
+      "varsayilan": true,
+      "detay": {
+        "nasil": "Görüntü 4×4 piksellik yamalara bölünür. Öz-dikkat tüm görüntüde değil 7×7 yamalık pencereler içinde hesaplanır. Ardışık bloklarda pencereler yarım pencere kaydırılır; böylece komşu pencereler arasında bilgi akar. Yama birleştirme katmanları çözünürlüğü 56→28→14→7'ye indirerek CNN'lere benzer hiyerarşik öznitelikler üretir. Son aşamanın 7×7×768 çıktısı Transformer'a verilir.",
+        "guclu": "Hem yerel ayrıntıyı hem geniş bağlamı modelleyebilir; tüm BLEU ve ROUGE metriklerinde en yüksek sonucu vermiştir. Sistemin önerilen modelidir.",
+        "zayif": "33 milyon parametre içerir; doğrulama kaybı 45. epoch'a kadar iyileşmeye devam ettiği için eğitimi daha uzun sürmüştür.",
+        "dayanak": "Liu ve ark., Swin Transformer (ICCV 2021); Singh ve Singh, ChestX-Transcribe (2025)"
+      },
+      "xai": {
+        "akciger_kaldirma": 0.824,
+        "islev_kaldirma": 0.863,
+        "right": 50.16,
+        "left": 51.33,
+        "guven_rougeL_rho": 0.404,
+        "goruntu": 300,
+        "gradcam_akciger_kaldirma": 1.243,
+        "gradcam_dikkat_rho": -0.111
+      },
+      "tekrar_ngram": 3,
+      "kod_cozme_notu": "Arayüzde açgözlü + 3-gram tekrar engelleme kullanılır (doğrulama kümesinde seçildi; testte CE-F1 38,00 → 38,62). Karşılaştırma tablosundaki değerler tüm modellerle aynı koşul için açgözlü aramayla ölçülmüştür."
     },
     {
       "id": "yolo_swint_tr",
@@ -206,7 +319,14 @@
       "mimari": "swin_t+transformer",
       "egitim_girdisi": "maskeli",
       "agirlik": "modeller/yolo_swint_tr/best.pth",
-      "aciklama": "Görüntü Transformer'ı (hiyerarşik pencere dikkati). Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır."
+      "aciklama": "Görüntü Transformer'ı (hiyerarşik pencere dikkati). Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır.",
+      "detay": {
+        "nasil": "Görüntü 4×4 piksellik yamalara bölünür. Öz-dikkat tüm görüntüde değil 7×7 yamalık pencereler içinde hesaplanır. Ardışık bloklarda pencereler yarım pencere kaydırılır; böylece komşu pencereler arasında bilgi akar. Yama birleştirme katmanları çözünürlüğü 56→28→14→7'ye indirerek CNN'lere benzer hiyerarşik öznitelikler üretir. Son aşamanın 7×7×768 çıktısı Transformer'a verilir.",
+        "guclu": "Hem yerel ayrıntıyı hem geniş bağlamı modelleyebilir; tüm BLEU ve ROUGE metriklerinde en yüksek sonucu vermiştir. Sistemin önerilen modelidir.",
+        "zayif": "33 milyon parametre içerir; doğrulama kaybı 45. epoch'a kadar iyileşmeye devam ettiği için eğitimi daha uzun sürmüştür.",
+        "dayanak": "Liu ve ark., Swin Transformer (ICCV 2021); Singh ve Singh, ChestX-Transcribe (2025)",
+        "yolo_notu": "Bu sürümde görüntünün akciğer dışı alanı YOLO maskesiyle siyaha boyanır; aynı kodlayıcının ham görüntülü sürümüne göre başarım düşmüştür."
+      }
     },
     {
       "id": "vgg19_tr",
@@ -222,7 +342,21 @@
       "mimari": "vgg19+transformer",
       "egitim_girdisi": "ham",
       "agirlik": "modeller/vgg19_tr/best.pth",
-      "aciklama": "Klasik CNN referansı (2014). Ön bölütleme yok; ham röntgenle eğitilir ve çalışır."
+      "aciklama": "Klasik CNN referansı (2014). Ön bölütleme yok; ham röntgenle eğitilir ve çalışır.",
+      "detay": {
+        "nasil": "Yalnızca 3×3 evrişim ve 2×2 havuzlama katmanlarından oluşan 19 katmanlı klasik bir ağdır. Sınıflandırıcı katmanları atılmış, son havuzlamadan çıkan 512×7×7 öznitelik haritası 49 bölge olarak kullanılmıştır.",
+        "guclu": "Basit yapısına rağmen ham görüntüde güçlü sonuç vermiştir (Swin-T'den sonra ikinci).",
+        "zayif": "Artık bağlantı ve toplu normalizasyon içermez; YOLO maskesiyle en büyük başarım düşüşünü göstermiştir.",
+        "dayanak": "Simonyan ve Zisserman, VGG (ICLR 2015); Jing ve ark. (ACL 2018)"
+      },
+      "xai": {
+        "akciger_kaldirma": 1.017,
+        "islev_kaldirma": 1.095,
+        "right": 52.98,
+        "left": 53.15,
+        "guven_rougeL_rho": 0.333,
+        "goruntu": 300
+      }
     },
     {
       "id": "yolo_vgg19_tr",
@@ -238,7 +372,14 @@
       "mimari": "vgg19+transformer",
       "egitim_girdisi": "maskeli",
       "agirlik": "modeller/yolo_vgg19_tr/best.pth",
-      "aciklama": "Klasik CNN referansı (2014). Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır."
+      "aciklama": "Klasik CNN referansı (2014). Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır.",
+      "detay": {
+        "nasil": "Yalnızca 3×3 evrişim ve 2×2 havuzlama katmanlarından oluşan 19 katmanlı klasik bir ağdır. Sınıflandırıcı katmanları atılmış, son havuzlamadan çıkan 512×7×7 öznitelik haritası 49 bölge olarak kullanılmıştır.",
+        "guclu": "Basit yapısına rağmen ham görüntüde güçlü sonuç vermiştir (Swin-T'den sonra ikinci).",
+        "zayif": "Artık bağlantı ve toplu normalizasyon içermez; YOLO maskesiyle en büyük başarım düşüşünü göstermiştir.",
+        "dayanak": "Simonyan ve Zisserman, VGG (ICLR 2015); Jing ve ark. (ACL 2018)",
+        "yolo_notu": "Bu sürümde görüntünün akciğer dışı alanı YOLO maskesiyle siyaha boyanır; aynı kodlayıcının ham görüntülü sürümüne göre başarım düşmüştür."
+      }
     },
     {
       "id": "unet34_tr",
@@ -254,7 +395,21 @@
       "mimari": "unet_r34+transformer",
       "egitim_girdisi": "ham",
       "agirlik": "modeller/unet34_tr/best.pth",
-      "aciklama": "Akciğer bölütlemesi için eğitilmiş U-Net'in kodlayıcısı; bölütleme bilgisinin rapora aktarımı. Ön bölütleme yok; ham röntgenle eğitilir ve çalışır."
+      "aciklama": "Akciğer bölütlemesi için eğitilmiş U-Net'in kodlayıcısı; bölütleme bilgisinin rapora aktarımı. Ön bölütleme yok; ham röntgenle eğitilir ve çalışır.",
+      "detay": {
+        "nasil": "Akciğer bölütlemesi için eğittiğimiz U-Net'in ResNet-34 kodlayıcısıdır. U-Net, kodlayıcıda çözünürlüğü düşürüp kod çözücüde atlama bağlantılarıyla geri büyüterek piksel düzeyinde maske üretir. Burada yalnızca kodlayıcı kısmı alınıp 512×7×7 öznitelikleri Transformer'a verilmiştir.",
+        "guclu": "Bölütleme amacıyla öğrenilen öznitelikler rapor üretimine aktarılabilmiş; DenseNet-121 düzeyinde sonuç vermiş ve en kısa sürede (0,9 saat) eğitilmiştir.",
+        "zayif": "Akciğer sınırına özelleşmiş öznitelikler ImageNet ön eğitimli kodlayıcılara göre ek bir kazanç sağlamamıştır.",
+        "dayanak": "Ronneberger ve ark., U-Net (MICCAI 2015); Sharma ve ark., MAIRA-Seg (ML4H 2025)"
+      },
+      "xai": {
+        "akciger_kaldirma": 1.19,
+        "islev_kaldirma": 1.186,
+        "right": 48.06,
+        "left": 51.7,
+        "guven_rougeL_rho": 0.443,
+        "goruntu": 300
+      }
     },
     {
       "id": "yolo_unet34_tr",
@@ -270,7 +425,14 @@
       "mimari": "unet_r34+transformer",
       "egitim_girdisi": "maskeli",
       "agirlik": "modeller/yolo_unet34_tr/best.pth",
-      "aciklama": "Akciğer bölütlemesi için eğitilmiş U-Net'in kodlayıcısı; bölütleme bilgisinin rapora aktarımı. Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır."
+      "aciklama": "Akciğer bölütlemesi için eğitilmiş U-Net'in kodlayıcısı; bölütleme bilgisinin rapora aktarımı. Akciğeri ayrılmış görüntülerle eğitilir; çıkarımda YOLO maskesi uygulanır.",
+      "detay": {
+        "nasil": "Akciğer bölütlemesi için eğittiğimiz U-Net'in ResNet-34 kodlayıcısıdır. U-Net, kodlayıcıda çözünürlüğü düşürüp kod çözücüde atlama bağlantılarıyla geri büyüterek piksel düzeyinde maske üretir. Burada yalnızca kodlayıcı kısmı alınıp 512×7×7 öznitelikleri Transformer'a verilmiştir.",
+        "guclu": "Bölütleme amacıyla öğrenilen öznitelikler rapor üretimine aktarılabilmiş; DenseNet-121 düzeyinde sonuç vermiş ve en kısa sürede (0,9 saat) eğitilmiştir.",
+        "zayif": "Akciğer sınırına özelleşmiş öznitelikler ImageNet ön eğitimli kodlayıcılara göre ek bir kazanç sağlamamıştır.",
+        "dayanak": "Ronneberger ve ark., U-Net (MICCAI 2015); Sharma ve ark., MAIRA-Seg (ML4H 2025)",
+        "yolo_notu": "Bu sürümde görüntünün akciğer dışı alanı YOLO maskesiyle siyaha boyanır; aynı kodlayıcının ham görüntülü sürümüne göre başarım düşmüştür."
+      }
     }
   ]
 }

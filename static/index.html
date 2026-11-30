@@ -13,7 +13,7 @@
     
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="/static/style.css?v=3.3">
+    <link rel="stylesheet" href="/static/style.css?v=3.6">
 </head>
 <body>
     <!-- Arka Plan Efektleri -->
@@ -394,6 +394,10 @@
                     <span>Akademik Karşılaştırma & BLEU</span>
                     <span class="badge-mini" id="badgeGtAvailable" style="display: none;">Mevcut</span>
                 </button>
+                <button class="rtab-btn" data-tab="xaiTab">
+                    <i data-lucide="scan-eye"></i>
+                    <span>Açıklanabilirlik</span>
+                </button>
                 <button class="rtab-btn" data-tab="doctorEditTab">
                     <i data-lucide="stethoscope"></i>
                     <span>Doktor Onay & Düzenleme</span>
@@ -576,6 +580,43 @@
             </div>
 
             <!-- SEKME 3: DOKTOR DÜZENLEME, ICD-10 & ONAY ÇALIŞMA ALANI -->
+            <!-- SEKME: AÇIKLANABİLİRLİK (dikkat ısı haritası + kelime güveni) -->
+            <div class="report-tab-pane" id="xaiTab">
+                <div class="xai-card">
+                    <div class="xai-head">
+                        <i data-lucide="scan-eye"></i>
+                        <div>
+                            <h4>Model raporu yazarken görüntünün neresine baktı?</h4>
+                            <p id="xaiAciklama">Bir analiz çalıştırıldığında, seçili modelin her kelimeyi üretirken röntgenin hangi bölgelerine dikkat ettiği ve kelimeden ne kadar emin olduğu burada gösterilir.</p>
+                        </div>
+                    </div>
+                    <div class="xai-grid">
+                        <div class="xai-canvas-wrap">
+                            <canvas id="xaiCanvas" width="448" height="448" aria-label="Dikkat ısı haritası"></canvas>
+                            <div class="xai-legend"><span>düşük dikkat</span><span class="xai-legend-bar"></span><span>yüksek dikkat</span></div>
+                        </div>
+                        <div class="xai-side">
+                            <div class="xai-stats" id="xaiStats"></div>
+                            <div class="xai-controls">
+                                <button type="button" class="btn btn-outline btn-xs" id="btnXaiTumu"><i data-lucide="layers"></i> Tüm rapor (ortalama dikkat)</button>
+                                <button type="button" class="btn btn-outline btn-xs" id="btnXaiKlinik"><i data-lucide="stethoscope"></i> Bulgu kelimeleri</button>
+                                <select id="selXaiYontem" class="xai-select" aria-label="Açıklama yöntemi">
+                                    <option value="gradcam" selected>Yöntem: Grad-CAM (önerilen, bulgu kelimeleri)</option>
+                                    <option value="dikkat">Yöntem: çapraz dikkat</option>
+                                </select>
+                                <label class="xai-toggle"><input type="checkbox" id="chkXaiOverlay" checked> Isı haritası</label>
+                            </div>
+                            <div class="xai-token-legend">
+                                <span class="xt ok">güven ≥ %70</span><span class="xt mid">%40–70</span><span class="xt low">&lt; %40</span>
+                                <span class="xt gcx">• Grad-CAM var</span><span class="xai-hint">Bir kelimeye tıklayın: o kelimeyi yazarken bakılan bölge gösterilir.</span>
+                            </div>
+                            <div class="xai-tokens" id="xaiTokens"></div>
+                        </div>
+                    </div>
+                    <p class="xai-note"><i data-lucide="info"></i> Isı haritası Transformer kod çözücünün çapraz dikkat ağırlıklarından (3 katman ve 8 başlığın ortalaması, 7×7 bölge) üretilir. Dikkat, modelin karar gerekçesinin kesin bir kanıtı değildir; yalnızca modelin hangi bölgelerden bilgi aldığını gösterir. Grad-CAM ise bulgu kelimeleri için, kelimenin olasılığını artıran bölgeleri gradyanlarla hesaplar. 300 test görüntüsündeki ölçümde Grad-CAM akciğer bulgularında dikkati akciğer alanına rastgele dağılımdan %24 daha fazla yöneltirken, çapraz dikkatin önemli kısmı görüntü kenarlarında toplanmıştır; bu nedenle varsayılan yöntem Grad-CAM'dir. Kelime güveni, modelin o kelimeye verdiği olasılıktır; yüksek güven doğruluk anlamına gelmez. Görüntünün sol tarafı hastanın sağıdır (PA çekim).</p>
+                </div>
+            </div>
+
             <div class="report-tab-pane" id="doctorEditTab">
                 <div class="doctor-workspace-card">
                     <div class="dw-header">
@@ -710,23 +751,13 @@
 
     <!-- Tez & Model Bilgi Modalı -->
     <div class="modal-backdrop" id="infoModal" style="display: none;">
-        <div class="modal-card">
+        <div class="modal-card modal-info-card">
             <div class="modal-header">
-                <h3><i data-lucide="graduation-cap"></i> Bitirme Tezi ve Mimari Detayları</h3>
+                <h3><i data-lucide="graduation-cap"></i> Tez ve Model Bilgisi: Modeller Nasıl Çalışıyor?</h3>
                 <button class="modal-close" id="btnCloseModal"><i data-lucide="x"></i></button>
             </div>
-            <div class="modal-body">
-                <h4>1. YOLO Segmentasyon Modeli (Arka Plan Temizleme)</h4>
-                <p>Eğitilen YOLOv11-seg modeli (<code>best.pt</code>), ham göğüs röntgenlerindeki akciğer sınırlarını 2.354 görüntülük test setinde %96.7 Dice (%93.9 IoU) skoruyla tespit ederek kemik, yumuşak doku ve arka plan parazitlerini temizler.</p>
-                
-                <h4>2. [V2] DenseNet-121 + Transformer Görme-Dil Modeli (Önerilen)</h4>
-                <p>Yeni nesil VLM modeli; temizlenmiş akciğer dokusunu DenseNet-121 omurgası ile 7x7=49 mekansal bölgeye ayırarak öznitelik çıkarır. 8 başlıklı, 3 katmanlı Transformer Decoder ise görsel bölgeler ile metin arasında Çapraz Dikkat (Cross-Attention) kurarak radyoloji raporunu otoregresif olarak sentezler.</p>
-
-                <h4>3. [V1] ve [V0] Karşılaştırma Modelleri</h4>
-                <p>V1 modeli YOLO maskelemesi üzerine klasik ResNet-50 + LSTM ile çalışırken; V0 modeli segmentasyon olmaksızın ham resmi doğrudan ResNet-50 + LSTM'e verir. Bu karşılaştırma, segmentasyonun klinik rapordaki kritik katkısını kanıtlar.</p>
-
-                <h4>4. Klinik Karar Destek Sistemi (CDSS) & Akademik Metrikler</h4>
-                <p>Üretilen raporlar semantik triyaj motoru ile taranarak patolojiler sınıflandırılır ve test setindeki gerçek hekim raporları üzerinden BLEU-4 ve ROUGE-L metrikleri anlık olarak doğrulanır.</p>
+            <div class="modal-body info-modal-body" id="infoModalBody">
+                <p>Model bilgileri yükleniyor...</p>
             </div>
         </div>
     </div>
@@ -1186,7 +1217,7 @@
     </div>
 
     <!-- Uygulama JS -->
-    <script src="/static/app.js?v=3.3"></script>
+    <script src="/static/app.js?v=3.6"></script>
     <script>
         // Lucide İkonlarını Başlat
         lucide.createIcons();

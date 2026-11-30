@@ -246,6 +246,116 @@ def rapor_uret(model: torch.nn.Module, mimari: str, tensor: torch.Tensor,
     return kelimeler
 
 
+@torch.no_grad()
+def rapor_uret_aciklamali(model: torch.nn.Module, mimari: str, tensor: torch.Tensor, tekrar_ngram: int = 0) -> Dict[str, Any]:
+    """Açgözlü çözümleme + açıklanabilirlik verisi.
+
+    Döndürür: {"kelimeler": [...], "guven": [...]  (seçilen kelimenin softmax olasılığı),
+               "dikkat": [[49 değer], ...] (yalnız Transformer: kelime başına 7x7 bölgeye çapraz dikkat,
+                                            tüm katman ve başlıkların ortalaması), "izgara": 7}
+    Kelimeler rapor_uret(beam=1, tekrar_ngram) ile aynıdır. tekrar_ngram=n (yalnız Transformer): aynı n kelimelik
+    dizinin ikinci kez üretilmesi engellenir; kelime güveni engelleme öncesi olasılıktır."""
+    device = tensor.device
+    tur = cozucu_turu(mimari)
+    kelimeler, guven, dikkat = [], [], []
+    if tur == "transformer":
+        katmanlar = list(model.decoder.transformer.layers)
+        yakalanan = []
+
+        def kanca(modul, args, kwargs, cikti):
+            # Katman need_weights=False ile çağırır; aynı girdilerle ağırlıkları ayrıca hesaplarız
+            q, k, v = args[0], args[1], args[2]
+            _, w = modul.forward(q, k, v, need_weights=True, average_attn_weights=True)
+            yakalanan.append(w[0, -1].float())  # son konumun (yeni kelimenin) 49 bölgeye dikkati
+
+        kancalar = [k.multihead_attn.register_forward_hook(kanca, with_kwargs=True) for k in katmanlar]
+        try:
+            features = model.encoder(tensor)
+            ids = [SOZLUK["<SOS>"]]
+            for _ in range(MAKS_TRANSFORMER_ADIM):
+                yakalanan.clear()
+                out = model.decoder(features, torch.tensor([ids], device=device))
+                olas = torch.softmax(out[0, -1, :].float(), dim=-1)
+                yasak = _yasakli_tokenler(ids[1:], tekrar_ngram)
+                if yasak:
+                    secim = olas.clone()
+                    secim[list(yasak)] = -1.0
+                    sonraki = int(secim.argmax())
+                else:
+                    sonraki = int(olas.argmax())
+                if sonraki == SOZLUK.get("<EOS>"):
+                    break
+                ids.append(sonraki)
+                w = SOZLUK_TERS.get(sonraki, "")
+                if w and w not in _OZEL:
+                    kelimeler.append(w)
+                    guven.append(round(float(olas[sonraki]), 3))
+                    dikkat.append([round(float(x), 4) for x in torch.stack(yakalanan).mean(0).tolist()])
+        finally:
+            for k in kancalar:
+                k.remove()
+    elif tur == "lstm":
+        inputs = model.encoder(tensor).unsqueeze(1)
+        states = None
+        for _ in range(MAKS_LSTM_ADIM):
+            lstm_out, states = model.decoder.lstm(inputs, states)
+            olas = torch.softmax(model.decoder.linear(lstm_out.squeeze(1)).float(), dim=-1)[0]
+            pred = int(olas.argmax())
+            if pred == SOZLUK.get("<EOS>"):
+                break
+            w = SOZLUK_TERS.get(pred, "")
+            if w and w not in _OZEL:
+                kelimeler.append(w)
+                guven.append(round(float(olas[pred]), 3))
+            inputs = model.decoder.embed(torch.tensor([pred], device=device)).unsqueeze(1)
+    return {"kelimeler": kelimeler, "guven": guven, "dikkat": dikkat or None, "izgara": 7}
+
+
+# Grad-CAM'in hesaplandığı bulgu/anatomi kelimeleri (her kelime için bir geri yayılım gerektiği için sınırlı tutulur)
+GRADCAM_KELIMELERI = {
+    "effusion", "effusions", "pneumothorax", "opacity", "opacities", "opacification", "consolidation", "atelectasis",
+    "edema", "pneumonia", "nodule", "nodules", "infiltrate", "lung", "lungs", "pleural", "basilar", "bibasilar", "apical",
+    "heart", "cardiac", "cardiomegaly", "mediastinal", "cardiomediastinal", "silhouette", "aortic", "hilar",
+    "tube", "catheter", "line", "pacemaker", "picc", "wires", "clips", "port", "sternotomy", "right", "left", "bilateral",
+}
+
+
+def gradcam_haritalari(model: torch.nn.Module, mimari: str, tensor: torch.Tensor, kelimeler: List[str],
+                       hedefler: Optional[List[int]] = None, en_fazla: int = 10) -> Dict[int, List[float]]:
+    """Kelime bazında Grad-CAM (Selvaraju ve ark., 2017), yalnız Transformer kod çözücülü modeller için.
+
+    Üretilen rapor öğretmen zorlamasıyla kod çözücüden bir kez geçirilir; hedef kelimenin log-olasılığının
+    kodlayıcının 7x7 öznitelik haritasına (V2 modellerinde omurga çıktısı, V1'de kod çözücü belleği) göre
+    gradyanı alınır. Kanal ağırlığı = gradyanın 49 bölge üzerinden ortalaması; harita = ReLU(Σ ağırlık·öznitelik).
+    Dikkat ağırlıklarından farklı olarak bu harita, bölgenin kelime olasılığını ne yönde değiştirdiğini ölçer.
+    Döndürür: {kelime_sırası: [49 değer]}"""
+    if cozucu_turu(mimari) != "transformer" or not kelimeler:
+        return {}
+    if hedefler is None:
+        hedefler = [i for i, w in enumerate(kelimeler) if w in GRADCAM_KELIMELERI][:en_fazla]
+    if not hedefler:
+        return {}
+    enc = model.encoder
+    ids = [SOZLUK.get(w, SOZLUK.get("<UNK>")) for w in kelimeler]
+    with torch.enable_grad():
+        if all(hasattr(enc, a) for a in ("govde", "_girdiyi_donustur", "linear", "norm")):
+            f = enc.govde(enc._girdiyi_donustur(tensor))
+            f = f.flatten(1, 2) if enc.nhwc else f.flatten(2).permute(0, 2, 1)  # (1, 49, C)
+            f = f.detach().requires_grad_(True)
+            bellek = enc.norm(enc.linear(f))
+        else:
+            f = enc(tensor).detach().requires_grad_(True)
+            bellek = f
+        girdi = torch.tensor([[SOZLUK["<SOS>"]] + ids[:-1]], device=tensor.device)
+        logp = torch.log_softmax(model.decoder(bellek, girdi)[0].float(), dim=-1)  # t. çıktı -> kelimeler[t]
+        haritalar = {}
+        for t in hedefler:
+            g, = torch.autograd.grad(logp[t, ids[t]], f, retain_graph=True)
+            cam = torch.relu((f[0] * g[0].mean(dim=0)).sum(dim=-1)).detach().float()
+            haritalar[t] = [round(float(x), 5) for x in cam.tolist()]
+    return haritalar
+
+
 def metni_tokenle(metin: str) -> List[str]:
     """Eğitimdeki (veri_yukleyici.py) metin temizliğinin aynısı."""
     metin = re.sub(r"[^a-z0-9\s]", " ", (metin or "").lower())

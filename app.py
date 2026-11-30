@@ -27,6 +27,7 @@ from pydantic import BaseModel
 import auth
 import rapor_modelleri as rm
 import rapor_ceviri as rc
+import klinik_etiketleyici as ke
 
 # ==========================================
 # 1. AYARLAR VE DİZİNLER
@@ -255,117 +256,111 @@ def is_negated(term: str, text: str) -> bool:
     pattern = rf"\b(no|without|free of|negative for|neither|rules? out|clear of)\b[\w\s,]{{0,40}}\b{term}\b"
     return bool(re.search(pattern, text))
 
+# Klinik triyaj kuralları: CheXpert gözlemi -> (seviye, TR etiket, EN etiket, TR özet, EN özet, ICD-10, TR açıklama, EN açıklama)
+TRIYAJ_KURALLARI = {
+    "Pneumothorax": ("high", "Pnömotoraks", "Pneumothorax",
+                     "Akciğerde hava kaçağı (pnömotoraks) bulgusu bildirilmiştir; acil klinik değerlendirme önerilir.",
+                     "Pneumothorax is reported; urgent clinical evaluation is recommended.",
+                     "J93.9", "Pnömotoraks, tanımlanmamış", "Pneumothorax, unspecified"),
+    "Pleural Effusion": ("medium", "Plevral efüzyon", "Pleural effusion",
+                         "Plevral aralıkta sıvı birikimi (efüzyon) bildirilmiştir.", "Pleural effusion is reported.",
+                         "J90", "Plevral efüzyon", "Pleural effusion"),
+    "Cardiomegaly": ("medium", "Kardiyomegali", "Cardiomegaly",
+                     "Kalp gölgesinde genişleme (kardiyomegali) bildirilmiştir.", "Cardiomegaly is reported.",
+                     "I51.7", "Kardiyomegali", "Cardiomegaly"),
+    "Edema": ("medium", "Ödem / vasküler konjesyon", "Edema / vascular congestion",
+              "Pulmoner ödem veya vasküler konjesyon bildirilmiştir.", "Pulmonary edema or vascular congestion is reported.",
+              "J81", "Pulmoner ödem", "Pulmonary edema"),
+    "Consolidation": ("medium", "Konsolidasyon", "Consolidation",
+                      "Akciğer parankiminde konsolidasyon bildirilmiştir (pnömoni veya atelektazi ile uyumlu olabilir).",
+                      "Consolidation is reported (may be consistent with pneumonia or atelectasis).",
+                      "J18.9", "Pnömoni, tanımlanmamış organizma", "Pneumonia, unspecified organism"),
+    "Pneumonia": ("medium", "Pnömoni şüphesi", "Suspected pneumonia",
+                  "Pnömoni ile uyumlu bulgu bildirilmiştir.", "Findings consistent with pneumonia are reported.",
+                  "J18.9", "Pnömoni, tanımlanmamış organizma", "Pneumonia, unspecified organism"),
+    "Lung Lesion": ("medium", "Nodül / kitle", "Nodule / mass",
+                    "Akciğerde nodül veya kitle bildirilmiştir; ileri tetkik önerilir.",
+                    "A pulmonary nodule or mass is reported; further imaging is recommended.",
+                    "R91.8", "Akciğer görüntülemesinde diğer anormal bulgular", "Other nonspecific abnormal finding of lung field"),
+    "Lung Opacity": ("medium", "Akciğer opasitesi", "Lung opacity",
+                     "Akciğer parankiminde opasite bildirilmiştir.", "A lung opacity is reported.",
+                     "R91.8", "Akciğer görüntülemesinde diğer anormal bulgular", "Other nonspecific abnormal finding of lung field"),
+    "Atelectasis": ("low", "Atelektazi", "Atelectasis", "Atelektazi bildirilmiştir.", "Atelectasis is reported.",
+                    "J98.1", "Pulmoner kollaps (atelektazi)", "Pulmonary collapse (atelectasis)"),
+    "Enlarged Cardiomediastinum": ("medium", "Kardiyomediastinal genişleme", "Enlarged cardiomediastinum",
+                                   "Kardiyomediastinal gölgede genişleme bildirilmiştir.", "Enlarged cardiomediastinal silhouette is reported.",
+                                   None, None, None),
+    "Fracture": ("medium", "Kırık", "Fracture", "Kemik yapılarda kırık bildirilmiştir.", "A fracture is reported.",
+                 None, None, None),
+    "Pleural Other": ("low", "Diğer plevral bulgu", "Other pleural finding", "Plevral kalınlaşma veya benzeri bulgu bildirilmiştir.",
+                      "Pleural thickening or a similar finding is reported.", "J94.9", "Plevral durum, tanımlanmamış", "Pleural condition, unspecified"),
+    "Support Devices": ("info", "Tıbbi cihaz / tüp / kateter", "Medical device / tube / catheter",
+                        "Takılı tıbbi cihaz, tüp veya kateter bildirilmiştir; pozisyonu kontrol ediniz.",
+                        "An indwelling device, tube or catheter is reported; check its position.",
+                        "Z97.8", "Diğer belirtilmiş cihazların varlığı", "Presence of other specified devices"),
+}
+_SEVIYE = {
+    "high": ("Acil / Yüksek Risk", "Urgent / High Risk", "#ef4444"),
+    "medium": ("Orta Risk / Takip Gereklidir", "Moderate Risk / Follow-up Required", "#f59e0b"),
+    "low": ("Rutin / Düşük Risk", "Routine / Low Risk", "#10b981"),
+}
+
+
 def analyze_clinical_triage(report_text: str, mask_ratio: float, detection_count: int) -> Dict[str, Any]:
     """
-    Klinik Karar Destek Sistemi (CDSS) triyaj motoru.
-    Model raporunun orijinal İngilizce metni üzerinden çalışır; tüm çıktılar iki dillidir
-    (Türkçe alanlar + "_en" son ekli İngilizce alanlar).
+    Klinik Karar Destek Sistemi (CDSS) triyajı.
+    Bulgular, klinik metriklerde (CE) de kullanılan kural tabanlı etiketleyiciyle (klinik_etiketleyici.py)
+    yalnızca FINDINGS + IMPRESSION bölümlerinden, CÜMLE DÜZEYİNDE olumsuzluk dikkate alınarak çıkarılır.
+    (Önceki sürüm olumsuzluğu tüm metin üzerinde kontrol ettiği için "küçük sağ pnömotoraks var ...
+    sol pnömotoraks yok" gibi raporlarda pnömotoraksı gözden kaçırabiliyordu.)
+    Tüm çıktılar iki dillidir (Türkçe alanlar + "_en" son ekli İngilizce alanlar).
     """
-    text_lower = report_text.lower()
-    tags = []
-    urgency = "low"
-    etiket = ("Rutin / Düşük Risk", "Routine / Low Risk")
-    urgency_color = "#10b981"  # emerald
-    ozet = []          # [(tr, en)]
-    icd = []           # [(kod, tr, en)]
+    bulgu_metni = ke.bulgu_bolumu(report_text)
+    etiket = ke.etiketle(bulgu_metni)
+    pozitif = [g for g in TRIYAJ_KURALLARI if etiket.get(g)]
+    olumsuz = [g for g in ke.olumsuzlananlar(bulgu_metni) if g in ("Pneumothorax", "Pleural Effusion", "Consolidation", "Cardiomegaly", "Edema")]
 
-    def etiket_ekle(tr, en, tur):
-        tags.append({"name": tr, "name_en": en, "type": tur})
+    sira = {"high": 0, "medium": 1, "low": 2, "info": 3}
+    seviye = min((TRIYAJ_KURALLARI[g][0] for g in pozitif if TRIYAJ_KURALLARI[g][0] != "info"), key=lambda x: sira[x], default="low")
+    etiket_tr, etiket_en, renk = _SEVIYE[seviye]
+    ana = [g for g in pozitif if TRIYAJ_KURALLARI[g][0] == seviye]
+    if ana and seviye != "low":
+        etiket_tr += f" ({', '.join(TRIYAJ_KURALLARI[g][1] for g in ana[:2])})"
+        etiket_en += f" ({', '.join(TRIYAJ_KURALLARI[g][2] for g in ana[:2])})"
 
-    def orta(tr, en):
-        nonlocal urgency, etiket, urgency_color
-        if urgency != "high":
-            urgency, etiket, urgency_color = "medium", (tr, en), "#f59e0b"
-
-    # 1. Pnömotoraks (en kritik)
-    if "pneumothorax" in text_lower:
-        if is_negated("pneumothorax", text_lower):
-            etiket_ekle("Pnömotoraks Yok", "No Pneumothorax", "positive")
-        else:
-            etiket_ekle("Pnömotoraks Şüphesi / Tespit", "Suspected / Detected Pneumothorax", "critical")
-            urgency, etiket, urgency_color = "high", ("Acil / Yüksek Risk (Pnömotoraks)", "Urgent / High Risk (Pneumothorax)"), "#ef4444"
-            ozet.append(("Akciğerde hava kaçağı (pnömotoraks) bulgusu mevcuttur; acil klinik değerlendirme önerilir.",
-                         "Findings suggest pneumothorax; urgent clinical evaluation is recommended."))
-            icd.append(("J93.9", "Pnömotoraks, tanımlanmamış", "Pneumothorax, unspecified"))
-
-    # 2. Plevral efüzyon
-    if "effusion" in text_lower or "pleural effusion" in text_lower:
-        if is_negated("effusion", text_lower) or is_negated("pleural effusion", text_lower):
-            etiket_ekle("Plevral Efüzyon Yok", "No Pleural Effusion", "positive")
-        else:
-            etiket_ekle("Plevral Efüzyon (Sıvı Birikimi)", "Pleural Effusion", "warning")
-            orta("Orta Risk / Takip Gereklidir", "Moderate Risk / Follow-up Required")
-            ozet.append(("Plevral aralıkta sıvı birikimi (efüzyon) izlenmektedir.",
-                         "Fluid accumulation in the pleural space (effusion) is noted."))
-            icd.append(("J90", "Plevral efüzyon", "Pleural effusion"))
-
-    # 3. Kardiyomegali
-    if "cardiomegaly" in text_lower or "enlarged" in text_lower or "top normal" in text_lower:
-        if is_negated("cardiomegaly", text_lower) or "top normal" in text_lower or "heart size is normal" in text_lower:
-            etiket_ekle("Kalp Boyutu Doğal / Sınırda", "Heart Size Normal / Borderline", "positive")
-        else:
-            etiket_ekle("Kardiyomegali (Kalp Büyümesi)", "Cardiomegaly", "warning")
-            orta("Orta Risk / Kardiyovasküler Takip", "Moderate Risk / Cardiovascular Follow-up")
-            ozet.append(("Kalp gölgesinde belirgin genişleme / kardiyomegali izlenmektedir.",
-                         "Enlargement of the cardiac silhouette / cardiomegaly is noted."))
-            icd.append(("I51.7", "Kardiyomegali", "Cardiomegaly"))
-
-    # 4. Pnömoni / konsolidasyon / opasite
-    if "consolidation" in text_lower or "opacity" in text_lower or "pneumonia" in text_lower or "infiltrate" in text_lower:
-        if (is_negated("consolidation", text_lower) or is_negated("opacity", text_lower)
-                or is_negated("pneumonia", text_lower) or "lungs are clear" in text_lower):
-            etiket_ekle("Fokal Konsolidasyon Yok", "No Focal Consolidation", "positive")
-        else:
-            etiket_ekle("Konsolidasyon / Opasite (Pnömoni)", "Consolidation / Opacity (Pneumonia)", "warning")
-            orta("Orta Risk / Enfeksiyon Şüphesi", "Moderate Risk / Suspected Infection")
-            ozet.append(("Akciğer parankiminde dansite artışı / konsolidasyon izlenmektedir (pnömoni veya atelektazi ile uyumlu olabilir).",
-                         "Increased parenchymal density / consolidation is noted (may be consistent with pneumonia or atelectasis)."))
-            icd.append(("J18.9", "Pnömoni, tanımlanmamış organizma", "Pneumonia, unspecified organism"))
-
-    # 5. Kateter / tüp / cihaz
-    if "tube" in text_lower or "catheter" in text_lower or "line" in text_lower or "dobhoff" in text_lower:
-        etiket_ekle("Tıbbi Cihaz / Kateter / Tüp", "Medical Device / Catheter / Tube", "info")
-        ozet.append(("Takılı tıbbi tüp / kateter pozisyonu değerlendirilmiştir.",
-                     "Position of the indwelling tube / catheter has been assessed."))
-        icd.append(("Z96.6", "Diğer internal cihazların varlığı", "Presence of other internal devices"))
-
-    # 6. Normal bulgular
-    if ("clear" in text_lower or "normal" in text_lower or "unremarkable" in text_lower) and not tags:
-        etiket_ekle("Normal Akciğer Parankimi", "Normal Lung Parenchyma", "positive")
-        etiket_ekle("Patoloji Saptanmadı", "No Pathology Detected", "positive")
-        ozet.append(("Akciğer parankimi doğal görünümde olup akut patolojik lezyon saptanmamıştır.",
-                     "The lung parenchyma appears normal; no acute pathological lesion is detected."))
-        icd.append(("Z00.0", "Genel tıbbi muayene (normal bulgular)", "General medical examination (normal findings)"))
-
-    if not ozet:
-        if urgency == "low":
-            ozet.append(("Akciğer parankimi ve kardiyovasküler sınırlar doğal görünümdedir. Akut kardiyopulmoner patoloji saptanmamıştır.",
-                         "Lung parenchyma and cardiovascular contours appear normal. No acute cardiopulmonary pathology is detected."))
-            icd.append(("Z00.0", "Genel tıbbi muayene (normal bulgular)", "General medical examination (normal findings)"))
-        else:
-            ozet.append(("Radyolojik inceleme tamamlandı. Klinik semptomlarla korelasyon önerilir.",
-                         "Radiological assessment completed. Correlation with clinical symptoms is recommended."))
-            icd.append(("R91.8", "Akciğer görüntülemesinde diğer anormal bulgular", "Other nonspecific abnormal finding of lung field"))
+    tur = {"high": "critical", "medium": "warning", "low": "warning", "info": "info"}
+    tags = [{"name": TRIYAJ_KURALLARI[g][1], "name_en": TRIYAJ_KURALLARI[g][2], "type": tur[TRIYAJ_KURALLARI[g][0]]} for g in pozitif]
+    tags += [{"name": f"{ke.TURKCE[g]} yok", "name_en": f"No {g.lower()}", "type": "positive"} for g in olumsuz]
+    ozet = [(TRIYAJ_KURALLARI[g][3], TRIYAJ_KURALLARI[g][4]) for g in pozitif]
+    icd, gorulen = [], set()
+    for g in pozitif:
+        kod = TRIYAJ_KURALLARI[g][5]
+        if kod and kod not in gorulen:
+            gorulen.add(kod)
+            icd.append({"code": kod, "desc": TRIYAJ_KURALLARI[g][6], "desc_en": TRIYAJ_KURALLARI[g][7]})
+    if not [g for g in pozitif if g != "Support Devices"]:
+        tags.append({"name": "Patolojik bulgu bildirilmedi", "name_en": "No pathological finding reported", "type": "positive"})
+        ozet.append(("Raporda akut kardiyopulmoner patoloji bildirilmemiştir.", "No acute cardiopulmonary pathology is reported."))
+        icd.append({"code": "Z00.0", "desc": "Genel tıbbi muayene (normal bulgular)", "desc_en": "General medical examination (normal findings)"})
 
     oneriler = [
-        ("Klinik semptomlar ve laboratuvar parametreleri ile korele ediniz.",
-         "Correlate with clinical symptoms and laboratory parameters."),
+        ("Klinik semptomlar ve laboratuvar parametreleri ile korele ediniz.", "Correlate with clinical symptoms and laboratory parameters."),
         ("Şüpheli lezyon veya kalıcı semptom varlığında toraks BT tetkiki değerlendirilebilir.",
          "Chest CT may be considered in case of a suspicious lesion or persistent symptoms."),
-        ("Önceki grafi varsa karşılaştırmalı değerlendirme yapınız.",
-         "Compare with prior radiographs if available."),
+        ("Önceki grafi varsa karşılaştırmalı değerlendirme yapınız.", "Compare with prior radiographs if available."),
     ]
     return {
-        "urgency": urgency,
-        "urgency_label": etiket[0],
-        "urgency_label_en": etiket[1],
-        "urgency_color": urgency_color,
+        "urgency": seviye,
+        "urgency_label": etiket_tr,
+        "urgency_label_en": etiket_en,
+        "urgency_color": renk,
         "tags": tags,
         "clinical_summary_tr": " ".join(t for t, _ in ozet),
         "clinical_summary_en": " ".join(e for _, e in ozet),
-        "suggested_icd10": [{"code": k, "desc": t, "desc_en": e} for k, t, e in icd],
+        "suggested_icd10": icd,
         "recommendations": [t for t, _ in oneriler],
         "recommendations_en": [e for _, e in oneriler],
+        "bulgular": {g: etiket[g] for g in ke.GOZLEM_LISTESI},
     }
 
 def compute_nlp_metrics(reference_text: str, candidate_text: str) -> Dict[str, float]:
@@ -398,11 +393,21 @@ def compute_nlp_metrics(reference_text: str, candidate_text: str) -> Dict[str, f
 
 
 def rapor_uret_modelle(model_id: str, img_bgr) -> tuple:
-    """Kayıtlı bir rapor modeliyle rapor üretir: (kelime listesi, süre ms)."""
+    """Kayıtlı bir rapor modeliyle rapor üretir: (kelime listesi, süre ms, açıklanabilirlik verisi)."""
     girdi = RAPOR_MODELLERI[model_id]
     t0 = time.time()
-    tokens = rm.rapor_uret(girdi["model"], girdi["kayit"]["mimari"], rm.goruntu_tensoru(img_bgr, device))
-    return tokens, int((time.time() - t0) * 1000)
+    tensor = rm.goruntu_tensoru(img_bgr, device)
+    # Kod çözme: model kaydındaki "tekrar_ngram" (doğrulama kümesinde seçilir; bkz. kod_cozme_secimi.py)
+    xai = rm.rapor_uret_aciklamali(girdi["model"], girdi["kayit"]["mimari"], tensor,
+                                   tekrar_ngram=int(girdi["kayit"].get("tekrar_ngram", 0)))
+    sure_ms = int((time.time() - t0) * 1000)  # rapor üretim süresi (Grad-CAM hariç)
+    try:
+        # Bulgu kelimeleri için ikinci, gradyan tabanlı açıklama (dikkatle karşılaştırma için)
+        xai["gradcam"] = rm.gradcam_haritalari(girdi["model"], girdi["kayit"]["mimari"], tensor, xai["kelimeler"])
+    except Exception as e:  # açıklama üretilemezse rapor yine döner
+        print(f"[uyarı] Grad-CAM hesaplanamadı ({model_id}): {e}")
+        xai["gradcam"] = {}
+    return xai["kelimeler"], sure_ms, xai
 
 
 # ==========================================
@@ -975,7 +980,7 @@ async def analyze_image(
     for model_id, girdi in RAPOR_MODELLERI.items():
         kayit = girdi["kayit"]
         bolutlemeli = bool(kayit.get("bolutleme"))
-        tokens, sure_ms = rapor_uret_modelle(model_id, cleaned_bgr if bolutlemeli else proc_img)
+        tokens, sure_ms, xai = rapor_uret_modelle(model_id, cleaned_bgr if bolutlemeli else proc_img)
         fmt = format_medical_report(tokens)
         cdss = analyze_clinical_triage(
             fmt["clean_text"],
@@ -1002,6 +1007,8 @@ async def analyze_image(
                 "word_count": len(tokens),
             },
             "_fmt": fmt,
+            # Açıklanabilirlik: kelime güveni ve (Transformer) kelime başına 7x7 çapraz dikkat haritası
+            "xai": {**xai, "girdi_goruntusu": "segmented_cleaned" if bolutlemeli else "original"},
             "cdss": cdss,
             "metrics": compute_nlp_metrics(ground_truth_report, fmt["raw_text"]) if ground_truth_report else None,
             "vlm_time_ms": sure_ms,
