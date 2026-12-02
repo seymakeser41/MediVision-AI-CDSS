@@ -1,7 +1,7 @@
 {
   "yolo_seg": {
     "tur": "bolutleme",
-    "tarih": "2026-11-24T12:13:52",
+    "tarih": "2026-11-27T15:07:20",
     "dice": 96.68,
     "dice_medyan": 97.95,
     "iou": 93.92,
@@ -25,8 +25,99 @@
     "rouge1": 38.16,
     "rouge2": 16.22,
     "rougeL": 29.36,
-    "meteor": null,
+    "meteor": 28.18,
     "benzersiz_rapor_orani": 8.5,
+    "ce_kesinlik": 29.16,
+    "ce_duyarlilik": 12.92,
+    "ce_f1": 17.91,
+    "ce_makro_f1": 8.08,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 17.39,
+        "r": 1.05,
+        "f1": 1.98,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 37.5,
+        "r": 0.45,
+        "f1": 0.89,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 15.69,
+        "r": 4.14,
+        "f1": 6.55,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 12.96,
+        "r": 4.35,
+        "f1": 6.51,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 44.44,
+        "r": 0.88,
+        "f1": 1.72,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 46.59,
+        "r": 5.73,
+        "f1": 10.2,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 13.33,
+        "r": 0.3,
+        "f1": 0.6,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 65.0,
+        "r": 4.78,
+        "f1": 8.91,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 72.42,
+        "r": 30.75,
+        "f1": 43.17,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 20.08,
+        "r": 86.72,
+        "f1": 32.61,
+        "destek": 467
+      }
+    },
+    "ort_guven": 75.68,
     "ort_uzunluk": 54.4,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 33.9,
@@ -35,7 +126,9 @@
     "epoch": 19,
     "epoch_toplam": 50,
     "secim": "doğrulamada en iyi (loss)",
-    "tarih": "2026-11-24T12:36:47"
+    "tarih": "2026-11-30T13:39:52",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "yolo_densenet_transformer": {
     "tur": "rapor",
@@ -47,8 +140,99 @@
     "rouge1": 37.23,
     "rouge2": 15.32,
     "rougeL": 27.85,
-    "meteor": null,
+    "meteor": 27.97,
     "benzersiz_rapor_orani": 94.27,
+    "ce_kesinlik": 40.99,
+    "ce_duyarlilik": 25.96,
+    "ce_f1": 31.79,
+    "ce_makro_f1": 18.5,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 35.06,
+        "r": 16.01,
+        "f1": 21.98,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 40.61,
+        "r": 13.9,
+        "f1": 20.71,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 50.54,
+        "r": 8.1,
+        "f1": 13.97,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 10.28,
+        "r": 3.42,
+        "f1": 5.13,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 25.91,
+        "r": 12.47,
+        "f1": 16.84,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 46.61,
+        "r": 38.41,
+        "f1": 42.11,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 33.78,
+        "r": 3.81,
+        "f1": 6.85,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 61.14,
+        "r": 36.61,
+        "f1": 45.8,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 56.35,
+        "r": 41.55,
+        "f1": 47.83,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 25.63,
+        "r": 71.73,
+        "f1": 37.77,
+        "destek": 467
+      }
+    },
+    "ort_guven": 66.78,
     "ort_uzunluk": 62.5,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 226.9,
@@ -57,7 +241,9 @@
     "epoch": 16,
     "epoch_toplam": 50,
     "secim": "doğrulamada en iyi (loss)",
-    "tarih": "2026-11-24T12:36:51"
+    "tarih": "2026-11-30T13:40:07",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "yolo_resnet_lstm": {
     "tur": "rapor",
@@ -69,8 +255,99 @@
     "rouge1": 33.47,
     "rouge2": 11.43,
     "rougeL": 23.27,
-    "meteor": null,
+    "meteor": 24.28,
     "benzersiz_rapor_orani": 0.21,
+    "ce_kesinlik": 24.75,
+    "ce_duyarlilik": 11.66,
+    "ce_f1": 15.85,
+    "ce_makro_f1": 6.66,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 20.71,
+        "r": 56.96,
+        "f1": 30.37,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 31.51,
+        "r": 24.03,
+        "f1": 27.27,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 24.12,
+        "r": 67.45,
+        "f1": 35.53,
+        "destek": 467
+      }
+    },
+    "ort_guven": 69.74,
     "ort_uzunluk": 64.3,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 40.3,
@@ -79,7 +356,9 @@
     "epoch": 9,
     "epoch_toplam": 50,
     "secim": "doğrulamada en iyi (loss)",
-    "tarih": "2026-11-24T12:36:44"
+    "tarih": "2026-11-30T13:39:39",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "densenet_transformer": {
     "tur": "rapor",
@@ -91,8 +370,99 @@
     "rouge1": 39.76,
     "rouge2": 17.46,
     "rougeL": 30.07,
-    "meteor": null,
+    "meteor": 30.43,
     "benzersiz_rapor_orani": 88.45,
+    "ce_kesinlik": 46.37,
+    "ce_duyarlilik": 28.92,
+    "ce_f1": 35.62,
+    "ce_makro_f1": 22.29,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 32.92,
+        "r": 34.65,
+        "f1": 33.76,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 48.41,
+        "r": 20.48,
+        "f1": 28.78,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 16.67,
+        "r": 1.0,
+        "f1": 1.89,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 51.79,
+        "r": 27.41,
+        "f1": 35.85,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 25.0,
+        "r": 3.42,
+        "f1": 6.01,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 38.51,
+        "r": 14.66,
+        "f1": 21.24,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 50.74,
+        "r": 33.38,
+        "f1": 40.27,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 45.45,
+        "r": 2.29,
+        "f1": 4.35,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 67.17,
+        "r": 28.79,
+        "f1": 40.31,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 76.96,
+        "r": 50.0,
+        "f1": 60.62,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 26.65,
+        "r": 72.81,
+        "f1": 39.01,
+        "destek": 467
+      }
+    },
+    "ort_guven": 71.51,
     "ort_uzunluk": 61.0,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 231.0,
@@ -101,7 +471,9 @@
     "epoch": 14,
     "epoch_toplam": 50,
     "secim": "doğrulamada en iyi (loss)",
-    "tarih": "2026-11-24T12:36:54"
+    "tarih": "2026-11-30T13:40:20",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "d121_tr": {
     "tur": "rapor",
@@ -113,8 +485,99 @@
     "rouge1": 40.71,
     "rouge2": 17.85,
     "rougeL": 30.7,
-    "meteor": null,
+    "meteor": 30.88,
     "benzersiz_rapor_orani": 91.04,
+    "ce_kesinlik": 47.97,
+    "ce_duyarlilik": 30.09,
+    "ce_f1": 36.98,
+    "ce_makro_f1": 22.95,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 39.62,
+        "r": 27.56,
+        "f1": 32.51,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 48.08,
+        "r": 20.63,
+        "f1": 28.87,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 50.0,
+        "r": 3.0,
+        "f1": 5.66,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 51.54,
+        "r": 28.79,
+        "f1": 36.95,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 25.81,
+        "r": 2.48,
+        "f1": 4.53,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 37.5,
+        "r": 9.85,
+        "f1": 15.6,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 49.9,
+        "r": 35.34,
+        "f1": 41.37,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 49.21,
+        "r": 4.73,
+        "f1": 8.62,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 67.14,
+        "r": 38.91,
+        "f1": 49.27,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 76.13,
+        "r": 46.44,
+        "f1": 57.69,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 27.34,
+        "r": 75.59,
+        "f1": 40.16,
+        "destek": 467
+      }
+    },
+    "ort_guven": 67.07,
     "ort_uzunluk": 60.2,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 177.8,
@@ -123,7 +586,9 @@
     "epoch": 23,
     "epoch_toplam": 27,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T16:54:27"
+    "tarih": "2026-11-30T13:40:34",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "yolo_d121_tr": {
     "tur": "rapor",
@@ -135,8 +600,99 @@
     "rouge1": 37.75,
     "rouge2": 15.93,
     "rougeL": 28.7,
-    "meteor": null,
+    "meteor": 27.93,
     "benzersiz_rapor_orani": 88.57,
+    "ce_kesinlik": 40.72,
+    "ce_duyarlilik": 24.55,
+    "ce_f1": 30.63,
+    "ce_makro_f1": 18.31,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 33.53,
+        "r": 14.7,
+        "f1": 20.44,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 37.6,
+        "r": 14.5,
+        "f1": 20.93,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 50.0,
+        "r": 1.0,
+        "f1": 1.96,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 50.0,
+        "r": 12.93,
+        "f1": 20.55,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 13.64,
+        "r": 2.8,
+        "f1": 4.64,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 37.65,
+        "r": 14.0,
+        "f1": 20.41,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 43.65,
+        "r": 30.73,
+        "f1": 36.07,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 37.78,
+        "r": 2.59,
+        "f1": 4.85,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 63.36,
+        "r": 27.05,
+        "f1": 37.91,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 62.9,
+        "r": 43.69,
+        "f1": 51.56,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 24.42,
+        "r": 76.02,
+        "f1": 36.96,
+        "destek": 467
+      }
+    },
+    "ort_guven": 67.96,
     "ort_uzunluk": 56.9,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 250.9,
@@ -145,7 +701,9 @@
     "epoch": 23,
     "epoch_toplam": 31,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T19:07:06"
+    "tarih": "2026-11-30T13:40:47",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "d121chex_tr": {
     "tur": "rapor",
@@ -157,8 +715,99 @@
     "rouge1": 39.1,
     "rouge2": 16.8,
     "rougeL": 29.7,
-    "meteor": null,
+    "meteor": 29.39,
     "benzersiz_rapor_orani": 78.5,
+    "ce_kesinlik": 43.57,
+    "ce_duyarlilik": 25.17,
+    "ce_f1": 31.91,
+    "ce_makro_f1": 18.53,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 34.97,
+        "r": 14.96,
+        "f1": 20.96,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 46.5,
+        "r": 16.89,
+        "f1": 24.78,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 50.0,
+        "r": 1.0,
+        "f1": 1.96,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 46.1,
+        "r": 21.38,
+        "f1": 29.21,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 24.0,
+        "r": 1.86,
+        "f1": 3.46,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 28.57,
+        "r": 3.5,
+        "f1": 6.24,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 48.89,
+        "r": 30.73,
+        "f1": 37.74,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 44.44,
+        "r": 1.83,
+        "f1": 3.51,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 67.37,
+        "r": 35.33,
+        "f1": 46.35,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 67.23,
+        "r": 36.35,
+        "f1": 47.19,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 25.07,
+        "r": 78.8,
+        "f1": 38.04,
+        "destek": 467
+      }
+    },
+    "ort_guven": 70.81,
     "ort_uzunluk": 57.4,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 180.7,
@@ -167,7 +816,9 @@
     "epoch": 50,
     "epoch_toplam": 50,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T19:28:16"
+    "tarih": "2026-11-30T13:41:01",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "yolo_d121chex_tr": {
     "tur": "rapor",
@@ -179,8 +830,99 @@
     "rouge1": 38.28,
     "rouge2": 15.99,
     "rougeL": 28.89,
-    "meteor": null,
+    "meteor": 28.22,
     "benzersiz_rapor_orani": 64.66,
+    "ce_kesinlik": 42.48,
+    "ce_duyarlilik": 23.49,
+    "ce_f1": 30.25,
+    "ce_makro_f1": 16.63,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 38.46,
+        "r": 10.5,
+        "f1": 16.49,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 43.08,
+        "r": 8.37,
+        "f1": 14.02,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 44.71,
+        "r": 19.66,
+        "f1": 27.31,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 9.09,
+        "r": 0.31,
+        "f1": 0.6,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 20.69,
+        "r": 3.94,
+        "f1": 6.62,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 48.7,
+        "r": 41.76,
+        "f1": 44.96,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 80.0,
+        "r": 0.61,
+        "f1": 1.21,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 64.7,
+        "r": 37.26,
+        "f1": 47.29,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 67.82,
+        "r": 24.03,
+        "f1": 35.49,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 25.63,
+        "r": 80.09,
+        "f1": 38.84,
+        "destek": 467
+      }
+    },
+    "ort_guven": 71.47,
     "ort_uzunluk": 55.3,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 176.9,
@@ -189,7 +931,9 @@
     "epoch": 49,
     "epoch_toplam": 50,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T19:57:28"
+    "tarih": "2026-11-30T13:41:14",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "r101_tr": {
     "tur": "rapor",
@@ -201,8 +945,99 @@
     "rouge1": 40.37,
     "rouge2": 17.64,
     "rougeL": 30.6,
-    "meteor": null,
+    "meteor": 30.31,
     "benzersiz_rapor_orani": 93.54,
+    "ce_kesinlik": 47.48,
+    "ce_duyarlilik": 28.15,
+    "ce_f1": 35.34,
+    "ce_makro_f1": 22.25,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 12.5,
+        "r": 4.35,
+        "f1": 6.45,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 40.86,
+        "r": 27.56,
+        "f1": 32.92,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 51.05,
+        "r": 18.09,
+        "f1": 26.71,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 53.29,
+        "r": 29.31,
+        "f1": 37.82,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 22.5,
+        "r": 2.8,
+        "f1": 4.97,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 37.04,
+        "r": 10.94,
+        "f1": 16.89,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 53.51,
+        "r": 30.87,
+        "f1": 39.15,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 47.83,
+        "r": 3.35,
+        "f1": 6.27,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 70.39,
+        "r": 33.03,
+        "f1": 44.96,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 75.84,
+        "r": 43.79,
+        "f1": 55.52,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 26.75,
+        "r": 78.37,
+        "f1": 39.89,
+        "destek": 467
+      }
+    },
+    "ort_guven": 67.26,
     "ort_uzunluk": 57.8,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 167.2,
@@ -211,7 +1046,9 @@
     "epoch": 20,
     "epoch_toplam": 28,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T20:16:50"
+    "tarih": "2026-11-30T13:41:27",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "yolo_r101_tr": {
     "tur": "rapor",
@@ -223,8 +1060,99 @@
     "rouge1": 39.05,
     "rouge2": 15.93,
     "rougeL": 28.98,
-    "meteor": null,
+    "meteor": 29.56,
     "benzersiz_rapor_orani": 94.01,
+    "ce_kesinlik": 43.62,
+    "ce_duyarlilik": 27.87,
+    "ce_f1": 34.01,
+    "ce_makro_f1": 20.5,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 36.0,
+        "r": 16.54,
+        "f1": 22.66,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 39.16,
+        "r": 16.74,
+        "f1": 23.46,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 33.33,
+        "r": 3.0,
+        "f1": 5.5,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 44.96,
+        "r": 18.45,
+        "f1": 26.16,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 19.64,
+        "r": 3.42,
+        "f1": 5.82,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 27.86,
+        "r": 12.25,
+        "f1": 17.02,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 47.27,
+        "r": 38.69,
+        "f1": 42.55,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 35.56,
+        "r": 2.44,
+        "f1": 4.56,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 63.45,
+        "r": 36.25,
+        "f1": 46.14,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 66.9,
+        "r": 47.76,
+        "f1": 55.73,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 25.49,
+        "r": 70.24,
+        "f1": 37.4,
+        "destek": 467
+      }
+    },
+    "ort_guven": 65.6,
     "ort_uzunluk": 62.1,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 195.6,
@@ -233,7 +1161,9 @@
     "epoch": 20,
     "epoch_toplam": 28,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T20:39:41"
+    "tarih": "2026-11-30T13:41:41",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "swint_tr": {
     "tur": "rapor",
@@ -245,8 +1175,99 @@
     "rouge1": 41.41,
     "rouge2": 18.46,
     "rougeL": 31.38,
-    "meteor": null,
+    "meteor": 31.51,
     "benzersiz_rapor_orani": 83.94,
+    "ce_kesinlik": 48.59,
+    "ce_duyarlilik": 31.2,
+    "ce_f1": 38.0,
+    "ce_makro_f1": 22.9,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 36.8,
+        "r": 24.15,
+        "f1": 29.16,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 46.79,
+        "r": 22.87,
+        "f1": 30.72,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 25.0,
+        "r": 1.0,
+        "f1": 1.92,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 50.0,
+        "r": 23.28,
+        "f1": 31.76,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 25.0,
+        "r": 2.8,
+        "f1": 5.03,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 36.77,
+        "r": 12.47,
+        "f1": 18.63,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 53.73,
+        "r": 36.17,
+        "f1": 43.24,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 35.85,
+        "r": 2.9,
+        "f1": 5.36,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 70.39,
+        "r": 38.27,
+        "f1": 49.58,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 78.19,
+        "r": 56.21,
+        "f1": 65.4,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 26.78,
+        "r": 77.52,
+        "f1": 39.8,
+        "destek": 467
+      }
+    },
+    "ort_guven": 69.85,
     "ort_uzunluk": 60.1,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 173.1,
@@ -255,7 +1276,9 @@
     "epoch": 45,
     "epoch_toplam": 50,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T20:48:44"
+    "tarih": "2026-11-30T13:42:00",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "yolo_swint_tr": {
     "tur": "rapor",
@@ -267,8 +1290,99 @@
     "rouge1": 37.53,
     "rouge2": 15.39,
     "rougeL": 28.05,
-    "meteor": null,
+    "meteor": 28.05,
     "benzersiz_rapor_orani": 85.51,
+    "ce_kesinlik": 45.08,
+    "ce_duyarlilik": 29.07,
+    "ce_f1": 35.35,
+    "ce_makro_f1": 19.69,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 34.21,
+        "r": 13.65,
+        "f1": 19.51,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 39.02,
+        "r": 19.13,
+        "f1": 25.68,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 45.13,
+        "r": 8.79,
+        "f1": 14.72,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 18.87,
+        "r": 3.11,
+        "f1": 5.33,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 30.53,
+        "r": 8.75,
+        "f1": 13.61,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 45.9,
+        "r": 38.27,
+        "f1": 41.74,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 46.34,
+        "r": 2.9,
+        "f1": 5.45,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 60.84,
+        "r": 45.17,
+        "f1": 51.85,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 67.59,
+        "r": 52.44,
+        "f1": 59.06,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 26.57,
+        "r": 71.73,
+        "f1": 38.77,
+        "destek": 467
+      }
+    },
+    "ort_guven": 69.7,
     "ort_uzunluk": 58.6,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 184.5,
@@ -277,7 +1391,9 @@
     "epoch": 50,
     "epoch_toplam": 50,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T21:12:17"
+    "tarih": "2026-11-30T13:42:20",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "vgg19_tr": {
     "tur": "rapor",
@@ -289,8 +1405,99 @@
     "rouge1": 40.53,
     "rouge2": 17.99,
     "rougeL": 30.91,
-    "meteor": null,
+    "meteor": 30.95,
     "benzersiz_rapor_orani": 86.41,
+    "ce_kesinlik": 46.42,
+    "ce_duyarlilik": 26.78,
+    "ce_f1": 33.97,
+    "ce_makro_f1": 20.51,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 38.55,
+        "r": 27.82,
+        "f1": 32.32,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 43.78,
+        "r": 13.15,
+        "f1": 20.23,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 50.73,
+        "r": 23.97,
+        "f1": 32.55,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 25.71,
+        "r": 2.8,
+        "f1": 5.04,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 43.14,
+        "r": 9.63,
+        "f1": 15.74,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 52.12,
+        "r": 29.19,
+        "f1": 37.42,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 68.18,
+        "r": 2.29,
+        "f1": 4.42,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 67.39,
+        "r": 31.55,
+        "f1": 42.98,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 77.89,
+        "r": 45.21,
+        "f1": 57.22,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 26.1,
+        "r": 78.59,
+        "f1": 39.19,
+        "destek": 467
+      }
+    },
+    "ort_guven": 68.83,
     "ort_uzunluk": 58.9,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 171.9,
@@ -299,7 +1506,9 @@
     "epoch": 23,
     "epoch_toplam": 31,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T21:32:17"
+    "tarih": "2026-11-30T13:42:40",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "yolo_vgg19_tr": {
     "tur": "rapor",
@@ -311,8 +1520,99 @@
     "rouge1": 34.49,
     "rouge2": 14.47,
     "rougeL": 26.13,
-    "meteor": null,
+    "meteor": 24.81,
     "benzersiz_rapor_orani": 78.72,
+    "ce_kesinlik": 44.0,
+    "ce_duyarlilik": 24.81,
+    "ce_f1": 31.73,
+    "ce_makro_f1": 17.87,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 50.53,
+        "r": 12.6,
+        "f1": 20.17,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 41.67,
+        "r": 13.45,
+        "f1": 20.34,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 54.13,
+        "r": 10.17,
+        "f1": 17.13,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 20.0,
+        "r": 1.55,
+        "f1": 2.88,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 38.67,
+        "r": 6.35,
+        "f1": 10.9,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 47.04,
+        "r": 37.71,
+        "f1": 41.86,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 43.59,
+        "r": 2.59,
+        "f1": 4.89,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 65.27,
+        "r": 31.46,
+        "f1": 42.46,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 65.65,
+        "r": 41.85,
+        "f1": 51.12,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 25.49,
+        "r": 77.73,
+        "f1": 38.39,
+        "destek": 467
+      }
+    },
+    "ort_guven": 69.43,
     "ort_uzunluk": 49.6,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 215.4,
@@ -321,7 +1621,9 @@
     "epoch": 20,
     "epoch_toplam": 28,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T21:49:10"
+    "tarih": "2026-11-30T13:42:58",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "unet34_tr": {
     "tur": "rapor",
@@ -333,8 +1635,99 @@
     "rouge1": 40.4,
     "rouge2": 17.77,
     "rougeL": 30.73,
-    "meteor": null,
+    "meteor": 30.59,
     "benzersiz_rapor_orani": 85.3,
+    "ce_kesinlik": 45.15,
+    "ce_duyarlilik": 26.61,
+    "ce_f1": 33.49,
+    "ce_makro_f1": 20.12,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 30.82,
+        "r": 22.57,
+        "f1": 26.06,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 47.08,
+        "r": 19.28,
+        "f1": 27.36,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 50.82,
+        "r": 21.38,
+        "f1": 30.1,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 25.0,
+        "r": 2.17,
+        "f1": 4.0,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 40.57,
+        "r": 9.41,
+        "f1": 15.28,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 47.41,
+        "r": 28.07,
+        "f1": 35.26,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 40.48,
+        "r": 2.59,
+        "f1": 4.87,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 69.06,
+        "r": 31.83,
+        "f1": 43.58,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 79.52,
+        "r": 43.89,
+        "f1": 56.56,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 25.59,
+        "r": 79.01,
+        "f1": 38.66,
+        "destek": 467
+      }
+    },
+    "ort_guven": 69.63,
     "ort_uzunluk": 58.3,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 184.6,
@@ -343,7 +1736,9 @@
     "epoch": 19,
     "epoch_toplam": 34,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T22:01:33"
+    "tarih": "2026-11-30T13:43:12",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   },
   "yolo_unet34_tr": {
     "tur": "rapor",
@@ -355,8 +1750,99 @@
     "rouge1": 37.09,
     "rouge2": 15.37,
     "rougeL": 27.76,
-    "meteor": null,
+    "meteor": 27.74,
     "benzersiz_rapor_orani": 90.87,
+    "ce_kesinlik": 42.12,
+    "ce_duyarlilik": 26.39,
+    "ce_f1": 32.45,
+    "ce_makro_f1": 18.81,
+    "ce_gozlem": {
+      "Enlarged Cardiomediastinum": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 23
+      },
+      "Cardiomegaly": {
+        "p": 32.99,
+        "r": 17.06,
+        "f1": 22.49,
+        "destek": 381
+      },
+      "Lung Opacity": {
+        "p": 38.63,
+        "r": 15.99,
+        "f1": 22.62,
+        "destek": 669
+      },
+      "Lung Lesion": {
+        "p": 28.57,
+        "r": 2.0,
+        "f1": 3.74,
+        "destek": 100
+      },
+      "Edema": {
+        "p": 44.79,
+        "r": 7.41,
+        "f1": 12.72,
+        "destek": 580
+      },
+      "Consolidation": {
+        "p": 18.97,
+        "r": 3.42,
+        "f1": 5.79,
+        "destek": 322
+      },
+      "Pneumonia": {
+        "p": 30.08,
+        "r": 8.75,
+        "f1": 13.56,
+        "destek": 457
+      },
+      "Atelectasis": {
+        "p": 42.26,
+        "r": 35.06,
+        "f1": 38.32,
+        "destek": 716
+      },
+      "Pneumothorax": {
+        "p": 38.46,
+        "r": 3.81,
+        "f1": 6.93,
+        "destek": 656
+      },
+      "Pleural Effusion": {
+        "p": 61.22,
+        "r": 36.89,
+        "f1": 46.04,
+        "destek": 1087
+      },
+      "Pleural Other": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 35
+      },
+      "Fracture": {
+        "p": 0.0,
+        "r": 0.0,
+        "f1": 0.0,
+        "destek": 112
+      },
+      "Support Devices": {
+        "p": 62.16,
+        "r": 46.84,
+        "f1": 53.43,
+        "destek": 982
+      },
+      "No Finding": {
+        "p": 25.67,
+        "r": 71.31,
+        "f1": 37.76,
+        "destek": 467
+      }
+    },
+    "ort_guven": 67.47,
     "ort_uzunluk": 58.9,
     "ref_ort_uzunluk": 86.5,
     "ort_sure_ms": 319.3,
@@ -365,6 +1851,8 @@
     "epoch": 23,
     "epoch_toplam": 38,
     "secim": "doğrulamada en iyi (doğrulama kaybı, eğitim sırasında)",
-    "tarih": "2026-11-26T22:32:25"
+    "tarih": "2026-11-30T13:43:27",
+    "ce_goruntu_sayisi": 2354,
+    "sure_notu": "Süreler GPU başka iş yapmıyorken alınan önceki ölçümdendir; METEOR/CE/güven bu ölçüme aittir."
   }
 }
